@@ -1,16 +1,16 @@
 ## SCSS Architecture and Build Pipeline
 
-> **Migration notice**: This reference describes the current SCSS pipeline (Foundation 6 + dart-sass). The project is migrating to daisyUI v5 + Tailwind CSS v4 — a CSS-only framework that replaces SCSS entirely (see the `migration-daisyui.md` reference). During migration, this reference remains the source of truth for existing SCSS code. New components should use daisyUI classes. Post-migration, this reference will be archived.
+> **Migration notice**: this reference describes the current SCSS pipeline, which is Foundation 6 with dart-sass. The project is moving to daisyUI v5 and Tailwind CSS v4, a CSS-only framework that replaces SCSS entirely; see the `migration-daisyui.md` reference. During the migration, this reference remains the source of truth for existing SCSS code, and new components should use daisyUI classes. After the migration, this reference will be archived.
 >
-> Research: `docs/research/daisyui-blazor-wasm-integration.md`, `docs/research/daisyui-long-term-ui-styling-evaluation.md`, `docs/research/scss-foundation-tailwind-daisyui-landscape-2026-05-19.md`
+> Research: `docs/research/daisyui-blazor-wasm-integration.md`, `docs/research/daisyui-long-term-ui-styling-evaluation.md`, and `docs/research/scss-foundation-tailwind-daisyui-landscape-2026-05-19.md`
 
 ## Design Philosophy
 
-_These principles are portable — they outlive any specific framework._
+_These principles are portable, and they outlive any specific framework._
 
 ### Semantic Class Naming
 
-Classes describe **what something IS**, not what it looks like.
+Classes describe **what something is**, not what it looks like.
 
 | ✅ Good (semantic) | ❌ Bad (presentational) |
 | ------------------ | ----------------------- |
@@ -19,11 +19,11 @@ Classes describe **what something IS**, not what it looks like.
 | `.metrics-card`    | `.left-column-widget`   |
 | `.cell`            | `.column`               |
 
-A developer reading the HTML understands the **role** of each element without seeing the rendered output.
+A developer who reads the HTML understands the **role** of each element without seeing the rendered output.
 
 ### Modifier Pattern
 
-Base class is the component. Modifiers are additional classes. Never smash them together.
+The base class names the component, and modifiers are separate classes that you add alongside it. Never smash the two together.
 
 ```html
 <!-- ✅ Modifier as separate class -->
@@ -35,7 +35,7 @@ Base class is the component. Modifiers are additional classes. Never smash them 
 <div class="callout--alert">Error occurred</div>
 ```
 
-In SCSS, this maps to:
+In SCSS, that pattern looks like this:
 
 ```scss
 .button {
@@ -51,7 +51,7 @@ In SCSS, this maps to:
 
 ### Mobile-First Authoring
 
-Base styles target the smallest screen. Breakpoints build **up**, never down.
+Base styles target the smallest screen, and each breakpoint builds **up** from there, never down.
 
 ```scss
 // ✅ Mobile-first — base is mobile
@@ -77,7 +77,7 @@ Base styles target the smallest screen. Breakpoints build **up**, never down.
 
 ### Consistent Spacing Scale
 
-Use rem-based spacing. Never arbitrary pixel values. Foundation's scale (1rem increments) is the baseline:
+Use rem-based spacing, and never set an arbitrary pixel value. Foundation's scale, in 1rem increments, is the baseline:
 
 | Name         | Size    | Use                       |
 | ------------ | ------- | ------------------------- |
@@ -90,7 +90,7 @@ Use rem-based spacing. Never arbitrary pixel values. Foundation's scale (1rem in
 
 ### Single Responsibility
 
-A CSS class does **one thing**. If a class controls both layout AND color, split it.
+A CSS class does **one thing**. When a class controls both layout and color, split it in two.
 
 ```scss
 // ✅ Separated concerns
@@ -113,7 +113,7 @@ A CSS class does **one thing**. If a class controls both layout AND color, split
 
 ### Folder Structure — 4-Folder Pattern
 
-The 7-1 pattern is overkill for projects under 50 partials. Use 4 folders:
+The 7-1 pattern is more structure than a project under 50 partials needs. Use four folders:
 
 ```
 scss/
@@ -143,7 +143,7 @@ scss/
 
 ### Entry Point (`app.scss`)
 
-Order matters. Every `@use` imports once, deduplicates automatically.
+Order matters. Sass imports each `@use` target once and deduplicates repeated references automatically.
 
 ```scss
 // 1. Design tokens first (CSS custom properties at :root)
@@ -161,21 +161,21 @@ Order matters. Every `@use` imports once, deduplicates automatically.
 
 ### Partial Naming
 
-- Filenames start with `_` (e.g., `_button.scss`)
-- `_index.scss` in each folder `@forward`s its contents
-- One component per partial. If a partial exceeds 200 lines, split it.
+- A filename starts with `_`, as in `_button.scss`.
+- An `_index.scss` in each folder `@forward`s its contents.
+- A partial holds one component. When a partial passes 200 lines, split it.
 
 ## SCSS Rules
 
 - Never edit compiled CSS directly.
-- **Do not use `.razor.css`** for global styles. Use Blazor CSS isolation only for component-scoped, single-use styles (not reusable design system pieces).
-- **Use `@use` and `@forward`**, not the deprecated `@import`. Dart Sass `@import` deprecation is live — migrate Foundation sources during extraction (see Foundation Selective Inclusion).
-- **CSS custom properties over SCSS variables** for anything that changes at runtime (theming, dark mode). SCSS variables for build-time constants.
-- **Third-party CSS inlining**: Use `@import "path/to/file"` (no `.css` extension) in `vendor/` to inline third-party CSS into the compiled single output file. This eliminates extra HTTP requests.
+- **Do not use `.razor.css`** for global styles. Use Blazor CSS isolation only for styles that serve one component and are not reusable design system pieces.
+- **Use `@use` and `@forward`**, not the deprecated `@import`. The Dart Sass `@import` deprecation is live, so migrate Foundation sources during the extraction described under Foundation Selective Inclusion.
+- **CSS custom properties over SCSS variables** for anything that changes at runtime, such as theming or dark mode. Use SCSS variables for build-time constants.
+- **Third-party CSS inlining**: use `@import "path/to/file"` without the `.css` extension in `vendor/`, which inlines the third-party CSS into the single compiled output file and removes the extra HTTP requests.
 
 ## Build Pipeline
 
-**Compiler**: `dart-sass` CLI (v1.99.0+). Installed via system package manager — no NuGet, no MSBuild involvement.
+**Compiler**: the `dart-sass` CLI, version 1.99.0 or later. Install it through the system package manager; neither NuGet nor MSBuild is involved.
 
 | Task            | Command                                                                                    |
 | --------------- | ------------------------------------------------------------------------------------------ |
@@ -183,12 +183,13 @@ Order matters. Every `@use` imports once, deduplicates automatically.
 | Prod (one-shot) | `sass --style=compressed --no-source-map scss/app.scss:wwwroot/css/app.min.css`            |
 | JS minify       | `npx --yes terser wwwroot/js/page-load-timing.js -o wwwroot/js/page-load-timing.min.js -c` |
 
-**Why CLI, not NuGet**: MSBuild is the wrong tool for SCSS compilation. The `sass` CLI watches files, auto-compiles on save, and integrates cleanly with `dotnet watch` (CSS file changes trigger Blazor hot reload). No manual build step. No Windows-only limitation.
+**Why the CLI, not NuGet**: MSBuild is the wrong tool for SCSS compilation. The `sass` CLI watches files, compiles them on save, and works cleanly with `dotnet watch`, where a CSS change triggers a Blazor hot reload. It needs no manual build step and carries no Windows-only limitation.
 
-**Install**: `sudo pacman -S dart-sass` (Arch) or `winget install Sass.DartSass` (Windows 11).
-**Watch integration**: Start `sass --watch` once per session (background). `dotnet watch` detects the compiled CSS changes and reloads the browser automatically. Zero manual compilation during active development.
+**Install**: `sudo pacman -S dart-sass` on Arch, or `winget install Sass.DartSass` on Windows 11.
 
-Pre-migration rules: Use SCSS in `scss/`, never modify compiled CSS; partials start with `_` and are included in `app.scss`. Never use `<table>` for page layout (owner: `rm-coding-ui-html`).
+**Watch integration**: start `sass --watch` once per session and leave it running in the background. `dotnet watch` sees the compiled CSS change and reloads the browser, so active development needs no manual compilation.
+
+Pre-migration rules: write SCSS in `scss/` and never modify compiled CSS. A partial starts with `_` and is included from `app.scss`. Never use a `<table>` for page layout, which belongs to `rm-coding-ui-html`.
 
 ## Blazor Integration
 
@@ -196,9 +197,9 @@ Pre-migration rules: Use SCSS in `scss/`, never modify compiled CSS; partials st
 
 Use when all three conditions are met:
 
-1. The styles are for a single component only
-2. No other component shares these styles
-3. The styles never need to be composed or overridden
+1. The styles serve a single component only.
+2. No other component shares these styles.
+3. The styles never need to be composed or overridden.
 
 ```razor
 @* Counter.razor *@
@@ -216,19 +217,18 @@ Use when all three conditions are met:
 
 Use for:
 
-- Design tokens (colors, spacing, typography)
-- Reusable component styles (button, callout, grid)
+- Design tokens for colors, spacing, and typography
+- Reusable component styles such as button, callout, and grid
 - Layout primitives
 - Reset and base element styles
 
 ### Never Mix
 
-A style lives in **one** place. If a button variant lives in `_button.scss`, do not override it in a `.razor.css` file.
+A style lives in **one** place. When a button variant lives in `_button.scss`, do not override it in a `.razor.css` file.
 
 ## Foundation Selective Inclusion (Incremental Extraction)
 
-Instead of calling `foundation-everything(true, true)` which compiles all
-~38 Foundation modules, selectively include only the modules we use.
+`foundation-everything(true, true)` compiles all ~38 Foundation modules, so include only the modules we use instead.
 
 ### Pattern
 
@@ -239,38 +239,33 @@ Instead of calling `foundation-everything(true, true)` which compiles all
 $global-flexbox: true !global;
 $prototype: true !global;
 
-// Only the modules we actually use (9 of ~38)
+// Only the modules we actually use (10 of ~38)
 @include foundation.foundation-global-styles;
 @include foundation.foundation-xy-grid-classes;
-@include foundation.foundation-flex-classes;
 @include foundation.foundation-typography;
 @include foundation.foundation-button;
 @include foundation.foundation-button-group;
 @include foundation.foundation-callout;
 @include foundation.foundation-card;
+@include foundation.foundation-breadcrumbs;
+@include foundation.foundation-forms;
 @include foundation.foundation-prototype-classes;
 ```
 
 ### Gotchas
 
-1. **Mixin names differ from wrapper comments.** Read
-   `lib/foundation-sites/scss/foundation.scss` directly to get the real
-   `@include foundation-<name>` calls inside `foundation-everything()`.
-   Never trust comments in wrapper files.
+1. **Mixin names differ from the names in wrapper comments.** Read `lib/foundation-sites/scss/foundation.scss` to find the real `@include foundation-<name>` calls inside `foundation-everything()`, and never trust the comments in a wrapper file.
 
-2. **`@use` rules must precede all other SCSS statements.** Variables
-   and `@include` calls must come after ALL `@use` directives.
+2. **`@use` rules must precede every other SCSS statement.** Variables and `@include` calls must come after all `@use` directives.
 
-3. **`$global-flexbox: true !global` must be set explicitly** when
-   bypassing `foundation-everything()`. Without it, xy-grid falls back
-   to legacy float grid classes.
+3. **`$global-flexbox: true !global` must be set explicitly** when you bypass `foundation-everything()`. Without it, xy-grid falls back to the legacy float grid classes.
 
 ### Result
 
-Compiled CSS: 152 KB → 100 KB (34% reduction). No library files modified.
-Reference: `docs/research/foundation-module-audit-2026-05-14.md`
+Compiled CSS fell from 152 KB to 100 KB, a 34% reduction, and no library file was modified.
+The audit is recorded in `docs/research/foundation-module-audit-2026-05-14.md`.
 
-Foundation 6 is in maintenance mode (volunteer-run, last release Sept 2024). We are extracting the pieces we actually use:
+Foundation 6 is in maintenance mode: volunteers run it, and its last release was in September 2024. We are extracting the pieces we actually use:
 
 | Foundation Feature | Our Replacement                        | Complexity                      |
 | ------------------ | -------------------------------------- | ------------------------------- |
@@ -282,11 +277,11 @@ Foundation 6 is in maintenance mode (volunteer-run, last release Sept 2024). We 
 | Forms              | CSS defaults                           | None — zero production usage    |
 | Helpers            | CSS utilities                          | None — zero production usage    |
 
-**Goal**: Delete the entire `lib/foundation-sites/` directory and ship zero framework CSS. Target: ~300 lines of SCSS replacing 127 KB of compiled framework CSS.
+**Goal**: delete the entire `lib/foundation-sites/` directory and ship no framework CSS. The target is about 300 lines of SCSS replacing 127 KB of compiled framework CSS.
 
 ## Design Tokens (Future Target)
 
-CSS custom properties at `:root` level are the long-term design system backbone:
+CSS custom properties at the `:root` level form the long-term backbone of the design system:
 
 ```scss
 // abstracts/_design-tokens.scss
@@ -315,4 +310,4 @@ CSS custom properties at `:root` level are the long-term design system backbone:
 }
 ```
 
-Role-based naming: `--color-accent-good` not `--color-green`. Names describe purpose, not hex values.
+Name tokens by role: `--color-accent-good` rather than `--color-green`. The name says what the color is for.
