@@ -46,7 +46,7 @@ The Roslyn-based CA2007 code fixer for this repo: rewrites awaits to add `.Confi
 
 ## Formatter (post-edit)
 
-A whitespace/style tool in the post-edit pipeline (for example csharpier, `dotnet format`, prettier). Changes layout only; does not apply Roslyn CodeFixProviders. Distinct from ConfigureAwaitFixer. When diagnosing hangs, name the executable (fixer vs which formatter), not a generic “formatter hung.”
+A source-rewriting tool in the post-edit pipeline (for example csharpier, `dotnet format`, prettier). csharpier, prettier, and `dotnet format whitespace` change layout only; `dotnet format style` and `dotnet format analyzers` also apply Roslyn code fixes for style and analyzer rules. Distinct from ConfigureAwaitFixer, which applies one analyzer’s fix at edit time. When diagnosing hangs, name the executable and subcommand (fixer vs which formatter), not a generic “formatter hung.”
 
 ## ConfigureAwaitFixer daemon
 
