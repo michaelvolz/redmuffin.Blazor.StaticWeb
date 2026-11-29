@@ -35,12 +35,7 @@ public sealed partial class CoverFetchProbeFunction(
         }
 
         var (fetchError, result) = await FetchTargetAsync(request, target).ConfigureAwait(false);
-        if (fetchError is not null)
-        {
-            return fetchError;
-        }
-
-        return await BuildResultResponseAsync(request, result!).ConfigureAwait(false);
+        return fetchError ?? await BuildResultResponseAsync(request, result!).ConfigureAwait(false);
     }
 
     private async Task<(Uri Target, HttpResponseData? Error)> ResolveTargetAsync(
