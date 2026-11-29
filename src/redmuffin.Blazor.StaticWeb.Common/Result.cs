@@ -20,13 +20,15 @@ public readonly struct Result<T> : IEquatable<Result<T>>
 
     public bool IsFailure => !IsSuccess;
 
-    public T Value => IsSuccess
-        ? _value!
-        : throw new InvalidOperationException("Cannot access Value on a failed result.");
+    public T Value =>
+        IsSuccess
+            ? _value!
+            : throw new InvalidOperationException("Cannot access Value on a failed result.");
 
-    public string Error => IsFailure
-        ? _error!
-        : throw new InvalidOperationException("Cannot access Error on a successful result.");
+    public string Error =>
+        IsFailure
+            ? _error!
+            : throw new InvalidOperationException("Cannot access Error on a successful result.");
 
     public static bool operator ==(Result<T> left, Result<T> right) => left.Equals(right);
 
@@ -41,21 +43,16 @@ public readonly struct Result<T> : IEquatable<Result<T>>
 
     public bool Equals(Result<T> other)
     {
-        if (IsSuccess != other.IsSuccess)
-            return false;
-
-        return IsSuccess
-            ? EqualityComparer<T?>.Default.Equals(_value, other._value)
-            : string.Equals(_error, other._error, StringComparison.Ordinal);
+        var valuesEqual = EqualityComparer<T?>.Default.Equals(_value, other._value);
+        var errorsEqual = string.Equals(_error, other._error, StringComparison.Ordinal);
+        return IsSuccess == other.IsSuccess && (IsSuccess ? valuesEqual : errorsEqual);
     }
 
     public override bool Equals(object? obj) => obj is Result<T> other && Equals(other);
 
     public override int GetHashCode()
     {
-        return IsSuccess
-            ? HashCode.Combine(true, _value)
-            : HashCode.Combine(false, _error);
+        return IsSuccess ? HashCode.Combine(true, _value) : HashCode.Combine(false, _error);
     }
 }
 

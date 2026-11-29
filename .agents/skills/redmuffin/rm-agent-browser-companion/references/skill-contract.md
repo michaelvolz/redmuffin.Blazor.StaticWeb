@@ -1,11 +1,10 @@
 # rm-agent-browser-companion skill contract
 
-**Audience:** maintainers and agents editing this skill (not the default
-runtime path).
+**Audience:** maintainers and agents who edit this skill; agents on the default runtime path do not need it.
 
 ## Purpose
 
-Live browser QA, snapshots, screenshots, and navigation (wraps upstream agent-browser).
+This contract covers live browser QA, snapshots, screenshots, and navigation, and it wraps the upstream agent-browser.
 
 ## Family
 
@@ -14,26 +13,25 @@ Live browser QA, snapshots, screenshots, and navigation (wraps upstream agent-br
 ## Owns
 
 - Browser automation for live-site QA
-- Snapshot/screenshot/navigation procedures for agent browser work
-- Co-load rules for upstream agent-browser skill
+- The snapshot, screenshot, and navigation procedures for agent browser work
+- The co-load rules for the upstream agent-browser skill
 
 ## Never owns
 
-- bUnit / in-process component tests → rm-test-mechanics
-- Package installs → rm-gate-package-lifecycle
+- bUnit and in-process component tests, which belong to rm-coding-test-mechanics
+- Package installs, which belong to rm-sysadmin
 
 ## Co-loads (triggers, not ownership)
 
-- Upstream agent-browser skill when driving the browser
+The upstream agent-browser skill, whenever this skill drives the browser.
 
 ## Discriminates from
 
-- rm-test-mechanics — component tests not live browser
+rm-coding-test-mechanics covers component tests; this skill covers the live browser.
 
 ## Drift rule
 
-If `SKILL.md` and this file disagree, restore the spine to this contract or
-revise this file explicitly with a dated note. Do not leave silent divergence.
+If `SKILL.md` and this file disagree, either restore the spine to this contract or revise this file explicitly with a dated note. Do not let the two files diverge without a record.
 
 ### Revision log
 

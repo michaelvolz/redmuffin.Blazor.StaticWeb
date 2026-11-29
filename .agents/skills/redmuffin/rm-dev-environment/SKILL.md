@@ -1,34 +1,36 @@
 ---
 name: rm-dev-environment
 description: >-
-  Dev host startup and process rules for this repo. DEFAULT is frontend-only
-  on http://localhost:5233 with synthetic data (no API) — ~99% of local QA.
-  Use when: start/stop the site, site is already up, port 5233, launch profile
-  https or Watch, background dotnet run for agent tests, kill host before
-  rebuild, Start-Process vs harness background, hot reload, SRI site broken,
-  ports/watchers, which browser tool to use. Full API stack is opt-in only
-  when the user names it. Pair with rm-agent-browser-companion for browser work and
-  rm-dev-shutdown for cleanup. Load immediately when starting or choosing a
-  host — do not invent full-site startup.
+  Dev host startup and process rules for this repo. The default is a
+  frontend-only host on http://localhost:5233 with synthetic data and no API,
+  which covers about 99% of local QA. Use when you start or stop the site, when
+  the site is already up, for port 5233, for the https or Watch launch profile,
+  for a background dotnet run during agent tests, before a rebuild that needs
+  the host killed, for Start-Process against a harness background task, for hot
+  reload, for an SRI-broken site, for ports and watchers, or when you need to
+  pick a browser tool. The full API stack is opt-in only when the user names
+  it. Pair this skill with rm-agent-browser-companion for browser work and with
+  rm-dev-shutdown for cleanup. Load it immediately when you start or choose a
+  host, and do not invent a full-site startup.
 ---
 
 # rm-dev-environment
 
-Canonical reference for development workflow on Windows. Covers process management, port handling, browser tab hygiene, and tool selection.
+This skill is the canonical reference for the development workflow on Windows. It covers process management, port handling, browser tab hygiene, and tool selection.
 
-**Default for agents:** frontend-only host on `:5233` with synthetic data (SITE STARTUP → Default mode). Full stack only when explicitly required.
+**Default for agents:** a frontend-only host on `:5233` with synthetic data, described under SITE STARTUP → Default mode. Start the full stack only when the task explicitly requires it.
 
 ## CRITICAL
 
-- This skill is a **reference**, not an execution workflow. Load it when you need guidance on how to do something in the dev environment.
+- This skill is a **reference**, and you load it when you need guidance on how to do something in the dev environment. It is not an execution workflow.
 - Follow every rule in the BOUNDARIES section. No exceptions.
-- **Default site mode is frontend-only** (see SITE STARTUP → Default mode). Use that path for ~99% of agent QA and local page checks. Do not start the API / full stack unless the user or scenario explicitly requires it.
-- **Long-running hosts must not block the agent.** A foreground shell with a hard timeout kills `dotnet run` / `dotnet watch` and children. For **default agent frontend QA**, start the host as a harness **background** task, probe readiness (a few seconds), then drive the browser. For a **human-visible** console window, use `Start-Process powershell` (Frontend Commands). Never leave a multi-minute foreground `dotnet run` waiting on the agent turn. See `docs/solutions/developer-experience/bash-timeout-kills-long-running-dotnet-processes.md`.
-- **Stop the host before assembly-touching rebuilds or edits** that lock `bin/` / `obj/`. Start again after a successful build.
+- **Default site mode is frontend-only**, described under SITE STARTUP → Default mode. Use that path for about 99% of agent QA and local page checks, and start the API or the full stack only when the user or the scenario explicitly requires it.
+- **Long-running hosts must not block the agent.** A foreground shell with a hard timeout kills `dotnet run`, `dotnet watch`, and their children. For **default agent frontend QA**, start the host as a harness **background** task, give it a few seconds to become ready, then drive the browser. For a **human-visible** console window, use `Start-Process powershell`, shown under Frontend Commands. Never leave a multi-minute foreground `dotnet run` waiting on the agent turn. See `docs/solutions/developer-experience/bash-timeout-kills-long-running-dotnet-processes.md`.
+- **Stop the host before a rebuild or edit that touches assemblies**, because the host locks `bin/` and `obj/`. Start it again after a successful build.
 
 ## BOUNDARIES
 
-Rules are stated inline in each section. Key cross-references:
+Each section states its rules inline. The key cross-references are:
 
 - Default frontend-only mode → SITE STARTUP
 - Process launch rules → CRITICAL
@@ -38,37 +40,35 @@ Rules are stated inline in each section. Key cross-references:
 
 ## OUT OF SCOPE
 
-This skill does NOT cover:
+This skill does not cover:
 
 - Cleanup execution → use `rm-dev-shutdown`
-- Commit workflow → use `rm-commit`
-- NuGet management → use `rm-nuget-manager`
-- Coding standards → use `strict-coding-standards`
-- Tool installation and SCSS compilation → use `rm-dev-tools`
-- SCSS conventions → use `rm-scss`
+- Commit workflow → use `rm-git-commit`
+- NuGet management → use `rm-coding-pkg-nuget`
+- Coding standards → use `rm-coding-edit-quality`
+- Tool installation and SCSS compilation → use `rm-dev-toolchain`
+- SCSS conventions → use `rm-coding-ui-styling-companion`
 
 ## BROWSER SESSION HYGIENE
 
-**agent-browser** (`rm-agent-browser-companion`, co-loads upstream `agent-browser`) is the
-browser automation path on all OS.
+**agent-browser** is the browser automation path on every OS. The `rm-agent-browser-companion` skill covers it, and that skill co-loads the upstream `agent-browser` skill.
 
-Bundled Chromium from `agent-browser install` — **not** the user's Brave profile.
-**User browser (all OS): Brave only** — never kill user Brave.
+The bundled Chromium that `agent-browser install` provides is the browser that agent-browser drives, **not** the user's Brave profile. **The user's browser is Brave on every OS**, so never kill user Brave.
 
 ### agent-browser
 
-- Load `rm-agent-browser-companion` before the first command — Blazor WASM boot wait is mandatory.
-- Never omit `--session <name>` on any `agent-browser` command.
+- Load `rm-agent-browser-companion` before the first command, because the Blazor WASM boot wait is mandatory.
+- Never omit `--session <name>` on an `agent-browser` command, because the command otherwise reaches the wrong daemon.
 - Never issue two `agent-browser` command chains in parallel.
 - Never run `agent-browser close --all` while a human inspects a headed browser.
-- Never kill user **Brave** or non-agent-browser Chromium — only processes under `~/.agent-browser`.
-- End sessions with `agent-browser --session <name> close` or `rm-dev-shutdown`.
+- Never kill user **Brave** or a Chromium that agent-browser did not start; kill only the processes under `~/.agent-browser`.
+- End the session with `agent-browser --session <name> close`, or through `rm-dev-shutdown`.
 
 ## SITE STARTUP
 
 ### Default mode (99%) — frontend-only, synthetic
 
-**This is the default** for agent browser QA, route checks, lazy-load checks, and most local verification. Use it whenever the task does not explicitly require the full API / Functions stack.
+**This is the default** for agent browser QA, route checks, lazy-load checks, and most local verification. Reach for it whenever the task does not explicitly require the full API or Functions stack.
 
 | Rule                | Detail                                                                                                                                                                                                                                                                                                |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -76,16 +76,16 @@ Bundled Chromium from `agent-browser install` — **not** the user's Brave profi
 | Data                | Synthetic / mock Strategy by default. No Azure Functions needed.                                                                                                                                                                                                                                      |
 | URL / port          | `http://localhost:5233` from `Properties/launchSettings.json` (`https` / `Watch`). Never invent another base URL.                                                                                                                                                                                     |
 | Profile             | **Agent QA / quick verify:** `https` (fast, no watcher). **Human coding with hot reload:** `Watch`.                                                                                                                                                                                                   |
-| Host process        | **Agent harness (default for tests):** `dotnet run` as a **background** task so the agent stays free. Startup is a few seconds — probe port or HTTP 200, then continue. Do not multi-minute-wait on host logs. **Human console:** `Start-Process powershell` when a visible window is wanted (below). |
+| Host process        | **Agent harness (default for tests):** run `dotnet run` as a **background** task so the agent stays free. Startup takes a few seconds, so probe the port or an HTTP 200 and then continue; do not wait minutes on host logs. **Human console:** use `Start-Process powershell` when you want a visible window (below). |
 | Reuse               | If port `5233` is already listening, **do not** start another host. Drive the existing origin.                                                                                                                                                                                                        |
 | Stop before rebuild | Kill the host **before** any rebuild or edit that locks assemblies under `bin/` / `obj/`. Rebuild, then start again.                                                                                                                                                                                  |
 | Cleanup             | Host stop + `agent-browser --session redmuffin close` when done (`rm-dev-shutdown`).                                                                                                                                                                                                                  |
 
-**Never** start a full site (API + SWA + frontend) for ordinary QA. Full-stack / real Functions HTTP is **opt-in only** when the user or scenario names it. Do not expand this default section into full-stack procedure.
+**Never** start a full site (API, SWA, and frontend) for ordinary QA. Full-stack work and real Functions HTTP are **opt-in only** when the user or the scenario names them. Do not expand this default section into a full-stack procedure.
 
 ### Decision Tree — Pick the Right Frontend Command
 
-> **Note:** Port comes from the profile's `applicationUrl` in `launchSettings.json`. Agent QA uses the background form; human windows use `Start-Process` as shown under Frontend Commands.
+> **Note:** the port comes from the profile's `applicationUrl` in `launchSettings.json`. Agent QA uses the background form, and a human window uses `Start-Process`, as shown under Frontend Commands.
 
 | Situation                                                                                         | Command                                                                      | Profile | Why                                                                       |
 | ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------- |
@@ -95,9 +95,9 @@ Bundled Chromium from `agent-browser install` — **not** the user's Brave profi
 
 ### Frontend Commands (default path)
 
-> **Mock data:** The frontend uses mock / synthetic data by default. No backend/API is needed for this path. The API project is only for rare, explicitly requested integration testing (not described here).
+> **Mock data:** the frontend uses mock or synthetic data by default, so this path needs no backend or API. The API project is only for rare integration testing that the task requests explicitly, and this skill does not describe it.
 >
-> **Launch profiles are the single source of truth.** Ports, working directories, and args live in `src/redmuffin.Blazor.StaticWeb/Properties/launchSettings.json`. Never hardcode alternate hosts.
+> **Launch profiles are the single source of truth.** The ports, working directories, and arguments live in `src/redmuffin.Blazor.StaticWeb/Properties/launchSettings.json`, so never hardcode an alternate host.
 
 ```powershell
 # Port from launchSettings.json profiles.https / Watch.applicationUrl
@@ -123,7 +123,7 @@ while (-not (Get-NetTCPConnection -LocalPort $port -ErrorAction SilentlyContinue
 if (-not (Get-NetTCPConnection -LocalPort $port -ErrorAction SilentlyContinue)) { Write-Error 'Site failed to start within 15s' }
 ```
 
-**Check if already running:**
+**Check whether the site is already running:**
 
 ```powershell
 $port = 5233  # from launchSettings.json
@@ -134,7 +134,7 @@ if (Get-NetTCPConnection -LocalPort $port -ErrorAction SilentlyContinue) {
 }
 ```
 
-**Stop the site (required before rebuild / assembly edits):**
+**Stop the site before a rebuild or an assembly edit:**
 
 ```powershell
 $port = 5233  # from launchSettings.json
@@ -151,20 +151,13 @@ Get-NetTCPConnection -LocalPort $port -ErrorAction SilentlyContinue | Where-Obje
 
 ### ConfigureAwait Fixer
 
-A ConfigureAwait fixer plugin auto-adds `.ConfigureAwait(false)` to
-`.cs` files on agent writes. It uses the official CA2007 analyzer via Roslyn.
+A ConfigureAwait fixer plugin adds `.ConfigureAwait(false)` to `.cs` files whenever an agent writes one. It uses the official CA2007 analyzer through Roslyn.
 
-- **Agent writes:** Plugin fixes CA2007 before any tool reads the file.
-  Zero configuration. Logs to the plugin's log file.
-- **dotnet watch:** CA2007 is a warning, not an error ΓÇö gated by
-  `TreatWarningsAsErrors` in `Directory.Build.props` and the
-  `-p:TreatWarningsAsErrors=false` flag in the Watch launch profile.
-  The watch loop continues. The plugin handles the common case;
-  pre-commit `dotnet build` catches anything missed.
-- **dotnet build:** `TreatWarningsAsErrors=true`. Every CA2007
-  violation is a hard error. Never commit with a CA2007 violation.
+- **Agent writes:** the plugin fixes CA2007 before any tool reads the file. It needs no configuration, and it logs to the plugin's log file.
+- **dotnet watch:** CA2007 is a warning, not an error, gated by `TreatWarningsAsErrors` in `Directory.Build.props` and by the `-p:TreatWarningsAsErrors=false` flag in the Watch launch profile. The watch loop continues. The plugin handles the common case, and the pre-commit `dotnet build` catches anything it misses.
+- **dotnet build:** `TreatWarningsAsErrors=true` makes every CA2007 violation a hard error. Never commit with a CA2007 violation.
 
-### Hot Reload ΓÇö What Works, What Doesn't
+### Hot Reload — What Works, What Doesn't
 
 **Supported edits** (applied without restart):
 
@@ -173,9 +166,9 @@ A ConfigureAwait fixer plugin auto-adds `.ConfigureAwait(false)` to
 - Adding new types, nested classes
 - Adding static/instance methods, fields, events, properties to existing types
 - Lambda expression and local function body changes
-- CSS changes (compiled CSS only ΓÇö SCSS requires rebuild, see SCSS/Sass note below)
+- CSS changes, which cover compiled CSS only; SCSS needs a rebuild, as the SCSS/Sass note below explains
 
-**Rude edits** (require restart ΓÇö `dotnet watch` will prompt or auto-restart):
+**Rude edits** require a restart, and `dotnet watch` prompts or restarts automatically:
 
 - Adding a new `await` expression to a method that didn't have one
 - Adding a new `yield` expression
@@ -187,30 +180,29 @@ A ConfigureAwait fixer plugin auto-adds `.ConfigureAwait(false)` to
 
 **Hot Reload Troubleshooting**:
 
-- **"No hot reload changes to apply"**: Common Blazor WASM quirk ΓÇö save the file again, or `agent-browser --session redmuffin press Control+R`
-- **Force restart**: `agent-browser --session redmuffin press Control+R` ΓÇö Blazor WASM reinitializes and picks up latest assemblies
-- **Disable hot reload**: Set `"hotReloadEnabled": false` in `launchSettings.json` profile
-- **Env var alternative**: `DOTNET_WATCH_RESTART_ON_RUDE_EDIT=1` achieves the same as `--non-interactive`
+- **"No hot reload changes to apply"**: a common Blazor WASM quirk. Save the file again, or run `agent-browser --session redmuffin press Control+R`.
+- **Force restart**: run `agent-browser --session redmuffin press Control+R`; Blazor WASM reinitializes and picks up the latest assemblies.
+- **Disable hot reload**: set `"hotReloadEnabled": false` in the `launchSettings.json` profile.
+- **Env var alternative**: `DOTNET_WATCH_RESTART_ON_RUDE_EDIT=1` achieves the same as `--non-interactive`.
 
-**SCSS/Sass note**: Hot reload does NOT process SCSS changes directly. The `sass --watch` background process handles SCSS compilation automatically. After editing `.scss` files, the compiled CSS lands in `wwwroot/css/` and `dotnet watch` detects it instantly. No manual build step required.
-See `rm-dev-tools` for tool installation and `rm-scss` for SCSS conventions.
+**SCSS/Sass note**: hot reload does not process SCSS changes directly. The `sass --watch` background process compiles them. After you edit a `.scss` file, the compiled CSS lands in `wwwroot/css/`, `dotnet watch` sees the change at once, and no manual build step is needed. Tool installation belongs to `rm-dev-toolchain`, and SCSS conventions belong to `rm-coding-ui-styling-companion`.
 
 ### Style Change Workflow (CSS / SCSS)
 
 When the dev server is running (`sass --watch` + `dotnet watch`), the pipeline is fully automatic:
 
-1. Edit the `.scss` file
-2. Sass watcher auto-compiles `app.css` and `app.min.css` (~0.5s)
-3. `dotnet watch` detects the CSS file change and hot-reloads the browser
-4. Verify: `agent-browser --session redmuffin snapshot -i` or `eval` to confirm computed styles
+1. Edit the `.scss` file.
+2. The Sass watcher compiles `app.css` and `app.min.css` in about half a second.
+3. `dotnet watch` detects the CSS change and hot-reloads the browser.
+4. Verify with `agent-browser --session redmuffin snapshot -i`, or use `eval` to confirm the computed styles.
 
-**Never restart the dev server for a CSS change. Never run manual `sass` commands.** The watchers are running. The pipeline handles it.
+**Never restart the dev server for a CSS change, and never run a manual `sass` command.** The watchers are already running, and the pipeline handles it.
 
-**If `dotnet watch` decides to rebuild** (rare, caused by non-CSS file changes detected during the same save cycle): the rebuild produces new WASM assembly fingerprints. This causes an SRI integrity mismatch on the next page load. See "Site Broken ΓÇö Recognition Pattern" below.
+**If `dotnet watch` decides to rebuild**, which is rare and happens when it detects non-CSS file changes during the same save cycle, the rebuild produces new WASM assembly fingerprints. The next page load then meets an SRI integrity mismatch; see "Site Broken — Recognition Pattern" below.
 
-### Site Broken ΓÇö Recognition Pattern
+### Site Broken — Recognition Pattern
 
-Blazor WASM enters a broken state after a `dotnet watch` rebuild when SRI hashes in `blazor.boot.json` no longer match the rebuilt assets. This is unrelated to your code changes ΓÇö it is infrastructure breakage from the hot reload cycle.
+Blazor WASM enters a broken state after a `dotnet watch` rebuild, when the SRI hashes in `blazor.boot.json` no longer match the rebuilt assets. Your code changes did not cause it; the hot reload cycle broke the infrastructure.
 
 **Instant recognition** (`agent-browser --session redmuffin snapshot -i` and `console`):
 
@@ -221,7 +213,7 @@ Blazor WASM enters a broken state after a `dotnet watch` rebuild when SRI hashes
 | Console errors    | `"SRI's integrity checks failed"`                        | Hash mismatch on `.wasm` or `.pdb` |
 | Console errors    | `"still waiting on run dependencies: wasm-instantiate"`  | Module never loaded                |
 
-**Any one of these signals ΓåÆ site is broken. Stop and fix. Do not keep navigating or testing.**
+**Any one of these signals → the site is broken. Stop and fix. Do not keep navigating or testing.**
 
 **Fix** (clean rebuild, no hacks):
 
@@ -231,7 +223,7 @@ rm -rf src/redmuffin.Blazor.StaticWeb/{bin,obj}
 dotnet build src/redmuffin.Blazor.StaticWeb -c Debug --verbosity quiet
 systemctl --user reset-failed redmuffin.Blazor.StaticWeb-sass-dotnet-watch.service
 systemd-run --user \
-  --working-directory=/home/flynn/Projects/redmuffin.Blazor.StaticWeb/src/redmuffin.Blazor.StaticWeb \
+  --working-directory=$HOME/Projects/redmuffin.Blazor.StaticWeb/src/redmuffin.Blazor.StaticWeb \
   -p TimeoutStopSec=1 \
   --unit=redmuffin.Blazor.StaticWeb-sass-dotnet-watch \
   bash -c 'sass --watch scss/app.scss:wwwroot/css/app.css & sass --style=compressed --watch scss/app.scss:wwwroot/css/app.min.css & dotnet watch --launch-profile https'
@@ -239,7 +231,7 @@ systemd-run --user \
 
 ### Build Verification
 
-See AGENTS.md CRITICAL BOUNDARIES for mandatory build and test rules.
+The mandatory build and test rules live in AGENTS.md under CRITICAL BOUNDARIES.
 
 ### Port Conflict Resolution
 
@@ -251,7 +243,7 @@ $port = 5233  # from launchSettings.json
 # Check what's on the port
 Get-NetTCPConnection -LocalPort $port -ErrorAction SilentlyContinue
 
-# Kill all processes on the port in one pipeline (verify not IDE-owned first ΓÇö see PROCESS MANAGEMENT > Identify IDE-owned processes)
+# Kill all processes on the port in one pipeline (verify not IDE-owned first; see PROCESS MANAGEMENT > Identify IDE-owned processes)
 Get-NetTCPConnection -LocalPort $port -ErrorAction SilentlyContinue | Where-Object { $_.OwningProcess -ne 0 } | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }
 ```
 
@@ -292,9 +284,9 @@ Get-NetTCPConnection -LocalPort 5000 -ErrorAction SilentlyContinue
 ### Rules
 
 - Never use `wmic`.
-- Never use `netstat | findstr` for port checking.
-- Always check ParentProcessId before killing processes ΓÇö protect IDE-owned processes
-- Use `Stop-Process -Force` only when graceful shutdown is not applicable
+- Never check a port with `netstat | findstr`.
+- Always check ParentProcessId before you kill a process, so that IDE-owned processes stay alive.
+- Use `Stop-Process -Force` only when a graceful shutdown does not apply.
 
 ## TOOL SELECTION
 
@@ -327,32 +319,23 @@ Load `rm-agent-browser-companion` before the first command.
 | Task                     | Tool / skill                      |
 | ------------------------ | --------------------------------- |
 | Symbol refs, definitions | Harness `lsp` tool (when enabled) |
-| Syntax-shape search      | `rm-structural-search` + ast-grep |
+| Syntax-shape search      | `rm-coding-ast-grep-lsp-companion` + ast-grep |
 | Text / name search       | `grep` (builtin)                  |
 | Compilation truth        | `dotnet build`                    |
 
 ### Dev Tools
 
-| Task                      | Skill          |
-| ------------------------- | -------------- |
-| Tool install & versions   | `rm-dev-tools` |
-| SCSS compilation workflow | `rm-dev-tools` |
-| SCSS conventions          | `rm-scss`      |
+| Task                      | Skill                            |
+| ------------------------- | -------------------------------- |
+| Tool install & versions   | `rm-dev-toolchain`               |
+| SCSS compilation workflow | `rm-dev-toolchain`               |
+| SCSS conventions          | `rm-coding-ui-styling-companion` |
 
 ### Rules
 
 - Never use external tools when a builtin equivalent can express the same query.
-- Use `es.exe` only when builtin tools cannot express the query
-
-## COMMANDS
-
-| Command      | Purpose         | When                                   |
-| ------------ | --------------- | -------------------------------------- |
-| `rm:dev`     | Load this skill | Need dev workflow guidance             |
-| `rm:cleanup` | Run cleanup     | End of session, before switching tasks |
-| `rm:commit`  | Create commit   | Ready to commit changes                |
-| `rm:nuget`   | Manage packages | Add/remove/update NuGet packages       |
+- Use `es.exe` only when the builtin tools cannot express the query.
 
 ## CONTEXT
 
-This skill is the canonical reference for development workflow on Windows. It replaces the old GitHub Copilot instructions file with focused, current guidance. For cleanup execution, use `rm-dev-shutdown`. For commit workflow, use `rm-commit`.
+This skill is the canonical reference for the development workflow on Windows. It replaces the old GitHub Copilot instructions file with guidance that is focused and current. Cleanup execution belongs to `rm-dev-shutdown`, and the commit workflow belongs to `rm-git-commit`.

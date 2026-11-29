@@ -11,11 +11,11 @@ public static class RaindropItemPresentationHelper
 
     public static string DisplayExcerpt(RaindropItem item)
     {
-        if (string.IsNullOrEmpty(item.Excerpt))
-            return "No Excerpt Available";
-
-        return item.Excerpt.Length > 250
-            ? string.Concat(item.Excerpt[..250], "...")
-            : item.Excerpt;
+        return item.Excerpt switch
+        {
+            null or "" => "No Excerpt Available",
+            { Length: > 250 } => string.Concat(item.Excerpt[..250], "..."),
+            _ => item.Excerpt,
+        };
     }
 }

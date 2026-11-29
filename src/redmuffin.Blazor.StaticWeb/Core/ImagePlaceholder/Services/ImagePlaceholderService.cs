@@ -48,7 +48,8 @@ internal sealed partial class ImagePlaceholderService : IImagePlaceholderService
         if (imageUrlCache.TryGetValue(cacheKey, out var cachedResult))
         {
             // If cached as failed, return placeholder
-            if (string.Equals(cachedResult, "FAILED", StringComparison.Ordinal)) return GetDefaultPlaceholder();
+            if (string.Equals(cachedResult, "FAILED", StringComparison.Ordinal))
+                return GetDefaultPlaceholder();
 
             // Return the cached URL
             return cachedResult;
@@ -65,7 +66,8 @@ internal sealed partial class ImagePlaceholderService : IImagePlaceholderService
         bool loadSuccess,
         IDictionary<string, string> imageUrlCache,
         Func<string, Task> stopShimmerAsync,
-        Func<Task> stateHasChangedCallback)
+        Func<Task> stateHasChangedCallback
+    )
     {
         ArgumentNullException.ThrowIfNull(elementId);
         ArgumentNullException.ThrowIfNull(itemLink);
@@ -75,7 +77,8 @@ internal sealed partial class ImagePlaceholderService : IImagePlaceholderService
 
         try
         {
-            if (!loadSuccess) imageUrlCache[itemLink] = "FAILED";
+            if (!loadSuccess)
+                imageUrlCache[itemLink] = "FAILED";
 
             await stopShimmerAsync(elementId).ConfigureAwait(false);
             await stateHasChangedCallback().ConfigureAwait(false);
@@ -93,12 +96,12 @@ internal sealed partial class ImagePlaceholderService : IImagePlaceholderService
         ArgumentNullException.ThrowIfNull(imageUrlCache);
 
         // Has fallback if no cover URL or if cached as failed
-        if (string.IsNullOrEmpty(item.Cover)) return true;
+        if (string.IsNullOrEmpty(item.Cover))
+            return true;
 
         var cacheKey = item.Link ?? item.Id.ToString(CultureInfo.InvariantCulture);
-        if (imageUrlCache.TryGetValue(cacheKey, out var cachedResult) && string.Equals(cachedResult, "FAILED", StringComparison.Ordinal)) return true;
-
-        return false;
+        return imageUrlCache.TryGetValue(cacheKey, out var cachedResult)
+            && string.Equals(cachedResult, "FAILED", StringComparison.Ordinal);
     }
 
     /// <inheritdoc />
@@ -107,12 +110,16 @@ internal sealed partial class ImagePlaceholderService : IImagePlaceholderService
         ArgumentNullException.ThrowIfNull(item);
         ArgumentNullException.ThrowIfNull(imageUrlCache);
 
-        if (string.IsNullOrEmpty(item.Cover)) return SvgPlaceholderTemplate.MapFailureReasonToDisplayText("NO_IMAGE");
+        if (string.IsNullOrEmpty(item.Cover))
+            return SvgPlaceholderTemplate.MapFailureReasonToDisplayText("NO_IMAGE");
 
         var cacheKey = item.Link ?? item.Id.ToString(CultureInfo.InvariantCulture);
-        if (imageUrlCache.TryGetValue(cacheKey, out var cachedResult) && string.Equals(cachedResult, "FAILED", StringComparison.Ordinal))
-            return SvgPlaceholderTemplate.MapFailureReasonToDisplayText("LOAD_FAILED");
+        var isLoadFailed =
+            imageUrlCache.TryGetValue(cacheKey, out var cachedResult)
+            && string.Equals(cachedResult, "FAILED", StringComparison.Ordinal);
 
-        return string.Empty;
+        return isLoadFailed
+            ? SvgPlaceholderTemplate.MapFailureReasonToDisplayText("LOAD_FAILED")
+            : string.Empty;
     }
 }

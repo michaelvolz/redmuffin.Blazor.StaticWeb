@@ -1,24 +1,22 @@
 ---
 name: rm-dev-shutdown
 description: >-
-  Dev environment cleanup — stop frontend host, agent-browser sessions, orphan
-  Chromium under ~/.agent-browser, and agent-owned dotnet (not Visual Studio).
-  Use when: cleanup, clean up, teardown, end of session, stop the site, kill
-  host before rebuild, free port 5233, close agent-browser, orphan chrome,
-  rm:cleanup. Browser cleanup is agent-browser only. Load immediately on
-  cleanup or host-stop requests.
+  Dev environment cleanup: stop the frontend host, close agent-browser
+  sessions, kill orphan Chromium under ~/.agent-browser, and stop agent-owned
+  dotnet processes while leaving Visual Studio's alone. Use when you clean up,
+  tear down, end a session, stop the site, kill the host before a rebuild, free
+  port 5233, close agent-browser, or deal with orphan chrome, and on rm:cleanup.
+  Browser cleanup is agent-browser only. Load this skill immediately on a
+  cleanup or host-stop request.
 ---
 
 # rm-dev-shutdown (Parallel)
 
-Fast, parallel cleanup of the development environment. Run four
-cleanup operations simultaneously using your harness's parallel
-dispatch mechanism. Stay silent on successful steps ΓÇö emit only
-warnings or errors.
+This skill cleans up the development environment quickly and in parallel. Run the three cleanup operations at once through your harness's parallel dispatch mechanism, and stay silent on the steps that succeed, so that only warnings and errors reach the reader.
 
 ## Execution
 
-Run these four cleanup operations in parallel:
+Run the three cleanup operations in parallel:
 
 ### Browser Cleanup
 
@@ -34,56 +32,54 @@ Get-CimInstance Win32_Process | Where-Object {
 } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 ```
 
-Never kill user Chrome/Brave outside `~/.agent-browser`. Never run `close --all`
-while a human inspects a headed browser.
+Never kill the user's Chrome or Brave outside `~/.agent-browser`, and never run `close --all` while a human is inspecting a headed browser.
 
-Stay silent on success; only report warnings or errors.
+Silence is the success signal, so report only warnings or errors.
 
 ### Server Cleanup
 
-1. Query devenv.exe PIDs first:
-   $devenvPids = Get-CimInstance Win32*Process | Where-Object { $*.Name -eq 'devenv.exe' } | Select-Object -ExpandProperty ProcessId
-2. Query dotnet.exe processes:
-   $dotnet = Get-CimInstance Win32*Process | Where-Object { $*.Name -eq 'dotnet.exe' }
-3. For each dotnet process, kill only those whose ParentProcessId is not in $devenvPids:
+1. Collect the Visual Studio process IDs first:
+   $devenvPids = Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'devenv.exe' } | Select-Object -ExpandProperty ProcessId
+2. Collect the dotnet processes:
+   $dotnet = Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'dotnet.exe' }
+3. Kill the dotnet processes whose ParentProcessId does not appear in $devenvPids, and only those:
    Stop-Process -Id <PID> -Force
-4. Stay silent on success; only report warnings or errors.
+4. Stay silent on success, and report only warnings or errors.
 
 ### Filesystem Cleanup
 
-1. Check for a stray nul file in the workspace root.
-2. If present, remove it.
-3. Do not print a success summary unless there is a warning or error.
+1. Look for a stray nul file at the root of the workspace.
+2. Remove it when it is present.
+3. Do not print a success summary unless there is a warning or an error.
 
 ### Verification (background)
 
-1. Wait until the 3 cleanup operations have completed.
-2. Run one final `Get-CimInstance Win32_Process` snapshot with only the properties needed to evaluate `dotnet.exe`, `chrome.exe`, `agent-browser-win32-x64.exe`, and `devenv.exe` ownership.
-3. Filter that single snapshot in memory to determine whether any agent-owned `dotnet.exe` remains or any `~/.agent-browser` Chromium/daemon remains.
-4. Use the `devenv.exe` PIDs from the same snapshot to protect Visual Studio-owned `dotnet.exe`.
-5. Only surface warnings or errors; do not print a success table or success summary.
+1. Wait until the three cleanup operations finish.
+2. Take one final `Get-CimInstance Win32_Process` snapshot, and request only the properties you need to judge ownership for `dotnet.exe`, `chrome.exe`, `agent-browser-win32-x64.exe`, and `devenv.exe`.
+3. Filter that single snapshot in memory, and decide whether any agent-owned `dotnet.exe` survives or any Chromium or daemon under `~/.agent-browser` survives.
+4. Protect Visual Studio-owned `dotnet.exe` by using the `devenv.exe` PIDs from the same snapshot.
+5. Surface only warnings and errors, and print no success table or success summary.
 
 ## Global Cleanup Rules
 
-- Never probe browser pages, screenshots, or any identification method other than process inspection.
-- Never kill Visual Studio-owned dotnet processes.
-- Never halt or error when a target process is already gone.
+- Never identify a process through browser pages, screenshots, or any method other than process inspection.
+- Never kill a dotnet process that Visual Studio owns.
+- Never halt or raise an error when a target process has already exited.
 
 ## Linux Cleanup
 
-When running on Linux, the dev server runs as a systemd user unit.
-Two commands cover all cleanup:
+On Linux, the dev server runs as a systemd user unit, and two commands cover the whole cleanup:
 
-1. **Stop dev server**: Kills dotnet watch and sass watchers via cgroup.
+1. **Stop dev server**: stop the unit, which kills dotnet watch and the sass watchers through the cgroup.
+
    ```bash
    systemctl --user stop redmuffin.Blazor.StaticWeb-sass-dotnet-watch.service 2>/dev/null
    ```
-2. **Kill orphaned sass watchers**: Catches rare cgroup escapees from
-   crashed sessions that systemd could not track.
+
+2. **Kill orphaned sass watchers**: catch the rare watchers that escaped the cgroup after a crashed session, which systemd could not track.
+
    ```bash
    pkill -f "sass --watch" 2>/dev/null
    ```
 
-Never run `pkill -u $USER dotnet` ΓÇö it will kill your own process.
-Never kill MCP server processes ΓÇö they are permanent infrastructure.
-No IDE-ownership protection needed on Linux (no Visual Studio).
+Never run `pkill -u $USER dotnet`, because it kills your own process. Never kill MCP server processes, because they are permanent infrastructure. Linux needs no IDE-ownership protection, because Visual Studio does not run there.

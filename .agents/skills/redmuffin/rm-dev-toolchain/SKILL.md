@@ -1,11 +1,11 @@
 ---
 name: rm-dev-toolchain
-description: installing or troubleshooting dev tools ΓÇö SCSS, JS, dotnet workloads
+description: Install and troubleshoot the dev toolchain for redmuffin.Blazor.StaticWeb, including SCSS, JS minification, and dotnet workloads. Load when a dev tool is missing, when its version is wrong, or when the SCSS or JS build fails.
 ---
 
 # rm-dev-toolchain
 
-Complete development toolchain for the redmuffin.Blazor.StaticWeb project. Every tool required to build, test, style, and deploy. Cross-platform: Arch Linux (Omarchy) and Windows 11.
+This skill covers the complete development toolchain for redmuffin.Blazor.StaticWeb: every tool the project needs to build, test, style, and deploy. It works on Arch Linux (Omarchy) and on Windows 11.
 
 ## Tool Inventory
 
@@ -13,7 +13,7 @@ Complete development toolchain for the redmuffin.Blazor.StaticWeb project. Every
 | -------------------------- | -------------------- | -------- | ---------------------------- |
 | .NET SDK                   | 10.0.104+            | Required | Build, test, publish, format |
 | wasm-tools workload        | Latest (SDK-matched) | Required | Blazor WASM compilation      |
-| dart-sass                  | 1.99.0               | Required | SCSS ΓåÆ CSS compilation       |
+| dart-sass                  | 1.99.0               | Required | SCSS to CSS compilation       |
 | Node.js                    | Latest LTS           | Required | Host for npx/terser          |
 | terser                     | Latest (via npx)     | Required | JS minification              |
 | Git                        | Any 2.x              | Required | Version control              |
@@ -39,10 +39,10 @@ Complete development toolchain for the redmuffin.Blazor.StaticWeb project. Every
 sudo pacman -S dotnet-sdk aspnet-runtime
 dotnet workload install wasm-tools
 
-# dart-sass (priority: pacman ΓÇö extra repo)
+# dart-sass (priority: pacman, from the extra repo)
 sudo pacman -S dart-sass
 
-# Node.js (priority: mise ΓÇö Omarchy default for dev runtimes)
+# Node.js (priority: mise, the Omarchy default for dev runtimes)
 mise use -g node@latest
 
 # Git
@@ -97,7 +97,7 @@ winget install Microsoft.PowerShell
 winget install jqlang.jq
 ```
 
-After install, restart terminal or refresh PATH. Verify with the same commands as Linux above.
+After the install, restart the terminal or refresh PATH, and run the same verification commands listed under Arch Linux.
 
 ---
 
@@ -105,7 +105,7 @@ After install, restart terminal or refresh PATH. Verify with the same commands a
 
 ### SCSS Development (watch mode)
 
-Start ONCE per session. Background process ΓÇö never interact with it during work.
+Start it once per session. It is a background process, so never interact with it while you work.
 
 **Linux / macOS**:
 
@@ -130,14 +130,14 @@ Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'sass' -and $_.Comman
 
 **How it integrates with `dotnet watch`**:
 
-1. `sass --watch` runs in background, watches `scss/`, auto-compiles to `wwwroot/css/` on every SCSS save
-2. `dotnet watch` runs the Blazor site, detects CSS file changes, triggers browser hot reload
-3. Edit SCSS ΓåÆ auto-compiled to CSS ΓåÆ Blazor hot reload ΓåÆ browser updates
-4. Zero manual compilation steps
+1. `sass --watch` runs in the background, watches `scss/`, and compiles to `wwwroot/css/` every time you save a SCSS file.
+2. `dotnet watch` runs the Blazor site, sees the CSS change, and triggers a browser hot reload.
+3. You edit SCSS, Sass compiles it to CSS, Blazor hot-reloads, and the browser updates.
+4. No manual compilation step is involved.
 
 ### SCSS Production Build
 
-One-shot. Minified, no source maps.
+This build runs once and produces minified CSS with no source maps.
 
 **All platforms**:
 
@@ -147,12 +147,12 @@ sass --style=compressed --no-source-map scss/app.scss:wwwroot/css/app.min.css
 
 Arguments:
 
-- `--style=compressed`: minified output (no whitespace)
-- `--no-source-map`: omit `.css.map` files from production output
+- `--style=compressed` minifies the output and removes whitespace.
+- `--no-source-map` keeps `.css.map` files out of the production output.
 
 ### JS Minification
 
-One-shot. Via npx (no global install).
+This step runs once through npx, with no global install.
 
 **All platforms**:
 
@@ -162,17 +162,17 @@ npx --yes terser wwwroot/js/page-load-timing.js -o wwwroot/js/page-load-timing.m
 
 Arguments:
 
-- `--yes`: auto-confirm package download (one-off temporary install)
-- `-o`: output file
-- `-c`: compress (default optimizations)
+- `--yes` auto-confirms the package download for a one-off temporary install.
+- `-o` names the output file.
+- `-c` applies compress with the default optimizations.
 
 ### Full Production Build
 
 ```bash
-# 1. SCSS ΓåÆ minified CSS
+# 1. SCSS to minified CSS
 sass --style=compressed --no-source-map scss/app.scss:wwwroot/css/app.min.css
 
-# 2. JS ΓåÆ minified JS
+# 2. JS to minified JS
 npx --yes terser wwwroot/js/page-load-timing.js -o wwwroot/js/page-load-timing.min.js -c
 
 # 3. .NET publish (Blazor WASM + API)
@@ -185,8 +185,8 @@ dotnet publish src/redmuffin.Blazor.StaticWeb -c Release -p:PublishTrimmed=true
 
 | Old Tool                     | Why Removed                                                                                                                                |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| BuildWebCompiler2022 (NuGet) | Wraps LibSass (EOL Oct 2025). Windows-only. Required `dotnet build -c Debug-Sass` after every SCSS edit. Tied SCSS compilation to MSBuild. |
-| compilerconfig.json          | BuildWebCompiler config format. Replaced by direct `sass` CLI invocation.                                                                  |
+| BuildWebCompiler2022 (NuGet) | It wraps LibSass, which reached end of life in October 2025. Windows-only. It required `dotnet build -c Debug-Sass` after every SCSS edit, which tied SCSS compilation to MSBuild. |
+| compilerconfig.json          | The BuildWebCompiler config format, replaced by a direct `sass` CLI invocation.                                                                  |
 
 ---
 
@@ -194,32 +194,32 @@ dotnet publish src/redmuffin.Blazor.StaticWeb -c Release -p:PublishTrimmed=true
 
 ### sass --watch
 
-- **Only ONE instance** must watch the same `scss/` directory. Multiple watchers writing to the same CSS files on save causes race conditions and corrupt output.
-- Always check before starting: `pgrep -f "sass --watch"` (Linux) or `Get-CimInstance Win32_Process` (Windows).
-- Cleanup kills it: `pkill -f "sass --watch"` (Linux) or `Stop-Process` by command line match (Windows).
-- `rm-dev-shutdown` handles this automatically at session end.
+- **Only ONE instance** must watch the same `scss/` directory. Two watchers that write the same CSS files on save cause race conditions and corrupt output.
+- Always check before you start one: `pgrep -f "sass --watch"` on Linux, or `Get-CimInstance Win32_Process` on Windows.
+- Cleanup kills it with `pkill -f "sass --watch"` on Linux, or with `Stop-Process` matched on the command line on Windows.
+- `rm-dev-shutdown` handles this automatically at the end of a session.
 
 ### dotnet watch
 
-- `dotnet watch` owns a port (5233 by default). Only ONE instance can bind to that port.
-- `rm-dev-shutdown` kills stale dotnet processes before starting a new session.
-- The `sass --watch` process has NO port ΓÇö cannot conflict with `dotnet watch`.
+- `dotnet watch` owns a port (5233 by default), and only one instance can bind to that port.
+- `rm-dev-shutdown` kills stale dotnet processes before a new session starts.
+- The `sass --watch` process holds NO port, so it cannot conflict with `dotnet watch`.
 
 ---
 
-## Dev Server (Linux ΓÇö systemd)
+## Dev Server (Linux, systemd)
 
-The dev server runs as a transient systemd user service. This detaches it from the bash tool's timeout and provides proper process lifecycle management.
+The dev server runs as a transient systemd user service. That detaches it from the bash tool's timeout and gives it a proper process lifecycle.
 
 ### Architecture
 
-The service launches three processes in one unit:
+The service launches three processes inside one unit:
 
-- `sass --watch scss/app.scss:wwwroot/css/app.css` ΓÇö expanded, readable in DevTools
-- `sass --style=compressed --watch scss/app.scss:wwwroot/css/app.min.css` ΓÇö minified, ready to commit
-- `dotnet watch --launch-profile https` ΓÇö hot reloads C# + detects CSS changes + auto-refreshes browser
+- `sass --watch scss/app.scss:wwwroot/css/app.css` produces expanded CSS that stays readable in DevTools.
+- `sass --style=compressed --watch scss/app.scss:wwwroot/css/app.min.css` produces minified CSS that is ready to commit.
+- `dotnet watch --launch-profile https` hot-reloads C#, notices CSS changes, and refreshes the browser.
 
-Both sass watchers track imported partials automatically. On every SCSS save, both `app.css` and `app.min.css` update in ~0.45s. `app.min.css` is always fresh ΓÇö commit it directly.
+Both sass watchers track imported partials automatically. Every SCSS save updates `app.css` and `app.min.css` in about 0.45 seconds, and `app.min.css` is always fresh, so you can commit it directly.
 
 ### Commands
 
@@ -227,7 +227,7 @@ Both sass watchers track imported partials automatically. On every SCSS save, bo
 
 ```bash
 systemd-run --user \
-  --working-directory=/home/flynn/Projects/redmuffin.Blazor.StaticWeb/src/redmuffin.Blazor.StaticWeb \
+  --working-directory=$HOME/Projects/redmuffin.Blazor.StaticWeb/src/redmuffin.Blazor.StaticWeb \
   -p TimeoutStopSec=1 \
   --unit=redmuffin.Blazor.StaticWeb-sass-dotnet-watch \
   bash -c 'sass --watch scss/app.scss:wwwroot/css/app.css & sass --style=compressed --watch scss/app.scss:wwwroot/css/app.min.css & dotnet watch --launch-profile https'
@@ -247,7 +247,7 @@ _(`reset-failed` is required after every stop. `TimeoutStopSec=1` always force-k
 ```bash
 systemctl --user stop redmuffin.Blazor.StaticWeb-sass-dotnet-watch.service && \
   systemctl --user reset-failed redmuffin.Blazor.StaticWeb-sass-dotnet-watch.service && \
-  systemd-run --user --working-directory=/home/flynn/Projects/redmuffin.Blazor.StaticWeb/src/redmuffin.Blazor.StaticWeb -p TimeoutStopSec=1 --unit=redmuffin.Blazor.StaticWeb-sass-dotnet-watch bash -c 'sass --watch scss/app.scss:wwwroot/css/app.css & sass --style=compressed --watch scss/app.scss:wwwroot/css/app.min.css & dotnet watch --launch-profile https'
+  systemd-run --user --working-directory=$HOME/Projects/redmuffin.Blazor.StaticWeb/src/redmuffin.Blazor.StaticWeb -p TimeoutStopSec=1 --unit=redmuffin.Blazor.StaticWeb-sass-dotnet-watch bash -c 'sass --watch scss/app.scss:wwwroot/css/app.css & sass --style=compressed --watch scss/app.scss:wwwroot/css/app.min.css & dotnet watch --launch-profile https'
 ```
 
 **Status**:
@@ -258,7 +258,7 @@ ss -tlnp | grep 5233                                 # verify port listening
 curl -s -o /dev/null -w '%{http_code}' http://localhost:5233/  # verify responds
 ```
 
-**View logs** (if server crashes or you need build output):
+**View logs** when the server crashes or you need build output:
 
 ```bash
 journalctl --user-unit=redmuffin.Blazor.StaticWeb-sass-dotnet-watch.service --no-pager -n 40
@@ -266,13 +266,13 @@ journalctl --user-unit=redmuffin.Blazor.StaticWeb-sass-dotnet-watch.service --no
 
 ### Design Decisions
 
-**`--working-directory` instead of `cd &&`**: The `cd` command in `bash -c` does not reliably propagate to all background children. systemd's `--working-directory` sets the CWD at the unit level ΓÇö before bash forks ΓÇö guaranteeing all child processes inherit the same directory. This is the canonical systemd way.
+**`--working-directory` instead of `cd &&`**: a `cd` inside `bash -c` does not reliably reach every background child. systemd's `--working-directory` sets the working directory at the unit level, before bash forks, so every child inherits the same directory. This is the canonical systemd approach.
 
-**`-p TimeoutStopSec=1`**: `dotnet watch` is stateless ΓÇö no database connections, no pending writes. It ignores SIGTERM entirely. A 1-second timeout means SIGKILL fires after 1s (vs default 90s). Stop completes in ~2s.
+**`-p TimeoutStopSec=1`**: `dotnet watch` is stateless, with no database connections and no pending writes, and it ignores SIGTERM entirely. A one-second timeout makes SIGKILL fire after one second instead of the default 90, so a stop completes in about two seconds.
 
-**`dotnet watch` as foreground (no `&`)**: If all three processes are backgrounded with `&`, bash exits immediately, systemd sees the service as failed, and unit cleanup is problematic. Keeping `dotnet watch` as the foreground process (no trailing `&`) keeps bash alive and the service properly active.
+**`dotnet watch` as foreground (no `&`)**: when all three processes run in the background with `&`, bash exits at once, systemd marks the service failed, and unit cleanup becomes awkward. Keeping `dotnet watch` in the foreground, with no trailing `&`, keeps bash alive and the service active.
 
-**`app.min.css` always fresh**: Both sass watchers use file-syntax targets (`scss/app.scss:wwwroot/css/app.css` and `scss/app.scss:wwwroot/css/app.min.css`). File-syntax watchers track imported partials (proven). Directory-syntax watchers (`scss:wwwroot/css`) would output `app.css` only ΓÇö never `app.min.css`.
+**`app.min.css` always fresh**: both sass watchers use file-syntax targets (`scss/app.scss:wwwroot/css/app.css` and `scss/app.scss:wwwroot/css/app.min.css`), which track imported partials; that behavior is proven. A directory-syntax watcher (`scss:wwwroot/css`) would write `app.css` only, and never `app.min.css`.
 
 ### Prerequisites
 
@@ -283,7 +283,7 @@ sudo pacman -S dart-sass aspnet-runtime    # SCSS compiler + .NET 10 runtime for
 
 ### Dev Server (Windows)
 
-Use the existing `Start-Process powershell` pattern from `rm-dev-workflows`. The Windows PowerShell shell handles process detachment natively.
+Use the `Start-Process powershell` pattern from `rm-dev-environment`. PowerShell on Windows handles process detachment natively.
 
 ---
 

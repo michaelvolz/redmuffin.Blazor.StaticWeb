@@ -19,12 +19,15 @@ public sealed partial class BlazorCodeBehindEnforcementTests
         var directory = new DirectoryInfo(currentDirectory);
 
         // Traverse up to find the solution root (contains .git or .sln file)
-        while (directory != null &&
-               directory.GetFiles("*.sln").Length == 0 &&
-               directory.GetDirectories(".git").Length == 0)
+        while (
+            directory != null
+            && directory.GetFiles("*.sln").Length == 0
+            && directory.GetDirectories(".git").Length == 0
+        )
             directory = directory.Parent;
 
-        return directory?.FullName ?? throw new InvalidOperationException("Could not find project root directory");
+        return directory?.FullName
+            ?? throw new InvalidOperationException("Could not find project root directory");
     }
 
     /// <summary>
@@ -33,10 +36,13 @@ public sealed partial class BlazorCodeBehindEnforcementTests
     /// <returns>An enumerable of absolute file paths to .razor files.</returns>
     private static IEnumerable<string> GetAllRazorFiles()
     {
-        if (!Directory.Exists(BlazorProjectPath)) throw new DirectoryNotFoundException($"Blazor project directory not found: {BlazorProjectPath}");
-
-        return Directory.GetFiles(BlazorProjectPath, "*.razor", SearchOption.AllDirectories)
-            .Where(file => !IsExcludedFile(file));
+        return !Directory.Exists(BlazorProjectPath)
+            ? throw new DirectoryNotFoundException(
+                $"Blazor project directory not found: {BlazorProjectPath}"
+            )
+            : Directory
+                .GetFiles(BlazorProjectPath, "*.razor", SearchOption.AllDirectories)
+                .Where(file => !IsExcludedFile(file));
     }
 
     /// <summary>
@@ -45,10 +51,13 @@ public sealed partial class BlazorCodeBehindEnforcementTests
     /// <returns>An enumerable of absolute file paths to .razor.cs files.</returns>
     private static IEnumerable<string> GetAllCodeBehindFiles()
     {
-        if (!Directory.Exists(BlazorProjectPath)) throw new DirectoryNotFoundException($"Blazor project directory not found: {BlazorProjectPath}");
-
-        return Directory.GetFiles(BlazorProjectPath, "*.razor.cs", SearchOption.AllDirectories)
-            .Where(file => !IsExcludedFile(file));
+        return !Directory.Exists(BlazorProjectPath)
+            ? throw new DirectoryNotFoundException(
+                $"Blazor project directory not found: {BlazorProjectPath}"
+            )
+            : Directory
+                .GetFiles(BlazorProjectPath, "*.razor.cs", SearchOption.AllDirectories)
+                .Where(file => !IsExcludedFile(file));
     }
 
     /// <summary>
@@ -71,13 +80,14 @@ public sealed partial class BlazorCodeBehindEnforcementTests
             "*.generated.razor", // Generated files
             "bin", // Build output
             "obj", // Build intermediate files
-            "wwwroot" // Static files
+            "wwwroot", // Static files
         };
 
         return excludePatterns.Any(pattern =>
-            fileName.Equals(pattern, StringComparison.OrdinalIgnoreCase) ||
-            (pattern.Contains('*') && MatchesWildcard(fileName, pattern)) ||
-            relativePath.Contains(pattern, StringComparison.OrdinalIgnoreCase));
+            fileName.Equals(pattern, StringComparison.OrdinalIgnoreCase)
+            || (pattern.Contains('*') && MatchesWildcard(fileName, pattern))
+            || relativePath.Contains(pattern, StringComparison.OrdinalIgnoreCase)
+        );
     }
 
     /// <summary>
@@ -100,7 +110,8 @@ public sealed partial class BlazorCodeBehindEnforcementTests
     /// <returns>True if the filename matches the pattern, false otherwise.</returns>
     private static bool MatchesWildcard(string fileName, string pattern)
     {
-        if (!pattern.Contains('*')) return fileName.Equals(pattern, StringComparison.OrdinalIgnoreCase);
+        if (!pattern.Contains('*'))
+            return fileName.Equals(pattern, StringComparison.OrdinalIgnoreCase);
 
         // Convert wildcard pattern to regex
         var regexPattern = "^" + Regex.Escape(pattern).Replace("\\*", ".*") + "$";

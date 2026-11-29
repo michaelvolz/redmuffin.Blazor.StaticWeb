@@ -7,62 +7,50 @@ description: >-
   errors, network HAR, lazy-load proof, FileNotFoundException in browser,
   /api-health, redmuffin.net, navigate local dev, vitals, headed/headless.
   Load BEFORE the first agent-browser command. Co-loads upstream agent-browser.
-  Not for bUnit (rm-test-mechanics). Host start/stop: rm-dev-environment +
+  Not for bUnit (rm-coding-test-mechanics). Host start/stop: rm-dev-environment +
   rm-dev-shutdown.
 contract: references/skill-contract.md
 ---
 
 # rm-agent-browser-companion
 
-When **editing this skill**, load `references/skill-contract.md` first.
+Load `references/skill-contract.md` before you edit this skill.
 
-Project overlay for [agent-browser](https://agent-browser.dev/) on
-**redmuffin.Blazor.StaticWeb**. Evaluated 2026-06-20 against
-https://redmuffin.net (v0.28.0).
+This skill is the project overlay for [agent-browser](https://agent-browser.dev/) on **redmuffin.Blazor.StaticWeb**. It was evaluated on 2026-06-20 against https://redmuffin.net, on version 0.28.0.
 
-Human-readable guide: `docs/agent-browser-guide-2026-06-20.md` (keep in sync
-with this skill; agents still load this skill as the runtime source of truth).
+The human-readable guide is `docs/agent-browser-guide-2026-06-20.md`. Keep it in sync with this skill; agents continue to load this skill as the runtime source of truth.
 
 ## When to load (MANDATORY — immediate, not delayed)
 
-Load **rm-agent-browser-companion** on the **first** turn that needs any of:
+Load **rm-agent-browser-companion** on the **first** turn that needs any of the following:
 
-- `agent-browser` / live browser QA / snapshot / screenshot / a11y
-- local `localhost:5233` or redmuffin.net navigation
-- console / network / HAR / lazy-load / WASM route proof
-- browser-reported runtime errors (e.g. `FileNotFoundException` in ErrorBoundary)
+- `agent-browser`, live browser QA, a snapshot, a screenshot, or an accessibility check
+- navigation to the local `localhost:5233` site or to redmuffin.net
+- console, network, HAR, lazy-load, or WASM route evidence
+- a runtime error the browser reports, such as a `FileNotFoundException` inside the ErrorBoundary
 
-Load **before** the first `agent-browser` command. Co-load host rules from
-`rm-dev-environment` when starting or choosing a host.
+Load it before the first `agent-browser` command. When you start or choose a host, co-load the host rules from `rm-dev-environment`.
 
-Never load for bUnit (`rm-test-mechanics`).
+Never load it for bUnit; that work belongs to `rm-coding-test-mechanics`.
 
 ## Co-load upstream (first command in session)
 
 1. Read `~/.agents/skills/agent-browser/SKILL.md`.
-2. Run `agent-browser skills get core` (add `--full` for full command reference).
+2. Run `agent-browser skills get core`, and add `--full` when you need the full command reference.
 
-Never use stale `node_modules` skill copies — the CLI is version-matched truth.
+Never use a stale skill copy from `node_modules`; the CLI is the version-matched truth.
 
 ---
 
 ## 0 — Critical viewpoint
 
-**agent-browser** is the standard browser automation CLI for this project (all OS).
-Rust daemon + CDP against **bundled Chromium** from `agent-browser install` — **not** the
-user’s Brave browser. **User browser (all OS): Brave only** — never Google Chrome the product.
+The **agent-browser** CLI is the standard browser automation tool for this project on every OS. It runs a Rust daemon over CDP against the **bundled Chromium** that `agent-browser install` provides, and that browser is distinct from the user's Brave browser. The user's browser is Brave on every OS, and the Google Chrome product is never the target.
 
-**Use for:** agent-driven QA, a11y snapshots, annotated screenshots, live-site
-navigation, vitals on deployed or local builds.
+Use it for agent-driven QA, accessibility snapshots, annotated screenshots, live-site navigation, and vitals on a deployed or local build.
 
-**Default target:** local **frontend-only** host (`http://localhost:5233`,
-synthetic data) — ~99% of tasks. Production and full-stack API are opt-in when
-named. Host rules: `rm-dev-environment` Default mode.
+The default target is the local **frontend-only** host at `http://localhost:5233`, which serves synthetic data and covers about 99% of tasks. Production and the full-stack API are opt-in and apply when the task names them. The host rules live in `rm-dev-environment` under Default mode.
 
-**Never use for:** bUnit component tests, parallel command bursts from the
-harness (daemon restarts on Windows), or assuming upstream examples work
-without the Blazor wait below. Silent mid-session daemon death has a
-separate root cause — see §2.8.
+Never use it for bUnit component tests, for parallel command bursts from the harness (the daemon restarts on Windows), or on the assumption that an upstream example works without the Blazor wait below. Silent mid-session daemon death has its own root cause, covered in §2.8.
 
 ### Evaluation verdict (2026-06-20)
 
@@ -79,20 +67,23 @@ separate root cause — see §2.8.
 
 ## 1 — Installation and health
 
+Install the CLI and its bundled Chromium, then check the version:
+
 ```powershell
 npm install -g agent-browser
 agent-browser install
 agent-browser --version
 ```
 
-Before sessions after upgrades or odd failures:
+Run this check before a session that follows an upgrade or an odd failure:
 
 ```powershell
 agent-browser doctor --offline --quick
 ```
 
-Never run full `agent-browser doctor` on Windows (hangs >60s). Prefer
-`--offline --quick` — checks CLI, bundled Chromium path, stale daemons (auto-cleaned).
+Never run the full `agent-browser doctor` on Windows, because it hangs for more than 60 seconds. Prefer `--offline --quick`, which checks the CLI, the bundled Chromium path, and stale daemons, and cleans the stale ones automatically.
+
+List the installed skills, and pull the full core reference when you need it:
 
 ```powershell
 agent-browser skills list
@@ -103,16 +94,13 @@ agent-browser skills get core --full
 
 ## 2 — Mandatory workflow rules
 
-Verified on Windows against https://redmuffin.net. Non-negotiable.
+These rules were verified on Windows against https://redmuffin.net, and they are non-negotiable.
 
 ### 2.1 Sequential commands only
 
-- Never issue two `agent-browser` command chains in parallel.
-- Never run browser automation in background while another `agent-browser`
-  command is in flight.
+Never issue two `agent-browser` command chains in parallel, and never run browser automation in the background while another `agent-browser` command is in flight.
 
-Parallel calls caused: `about:blank`, `os error 10060`, empty snapshots.
-Run one command (or one sequential chain) at a time.
+Parallel calls produced `about:blank`, `os error 10060`, and empty snapshots. Run one command, or one sequential chain, at a time.
 
 ### 2.2 Named session on every command
 
@@ -121,28 +109,24 @@ agent-browser --session redmuffin open https://redmuffin.net
 agent-browser --session redmuffin snapshot -i
 ```
 
-Or: `$env:AGENT_BROWSER_SESSION = 'redmuffin'`
+The same session can be set once for the whole shell with `$env:AGENT_BROWSER_SESSION = 'redmuffin'`.
 
-Never omit `--session` — wrong daemon or orphan bundled-Chromium windows result.
+Never omit `--session`, because the command then reaches the wrong daemon or leaves orphan bundled-Chromium windows.
 
 ### 2.3 Blazor WASM boot wait
 
-Never treat `wait --load networkidle` as sufficient. WASM boots after
-network idle.
+Never treat `wait --load networkidle` as sufficient, because WASM boots after the network goes idle.
 
 ```powershell
 agent-browser --session redmuffin wait --load networkidle
 agent-browser --session redmuffin wait --fn "document.querySelector('main') !== null && document.body.innerText.length > 50"
 ```
 
-Re-run after `reload`, `back`, or tab switches if snapshots are empty.
-~4s when session is healthy.
+Re-run the wait after a `reload`, a `back`, or a tab switch when a snapshot comes back empty. A healthy session takes about 4 seconds.
 
 ### 2.4 Re-snapshot after page changes
 
-Refs (`@e1`, `@e2`) go stale after navigation, submit, or re-render:
-
-1. Act → 2. Wait → 3. `snapshot -i` → 4. Use new refs or `find` locators
+A ref such as `@e1` or `@e2` belongs to one snapshot and goes stale as soon as the page navigates, submits a form, or re-renders. After each of those events, take the same four steps: act, wait for the page to settle, run `snapshot -i`, and then use the new refs or a `find` locator that survives the change.
 
 ### 2.5 PowerShell: prefer `find` over bare `@refs`
 
@@ -152,9 +136,7 @@ agent-browser --session redmuffin find label "Demo Input:" fill "test value"
 agent-browser --session redmuffin find role button click --name "Click me"
 ```
 
-- Never use bare `@eN` without single quotes (`'@e7'`).
-- Never use `--%` stop-parsing through `agent-browser`.
-- Quoted `'@e7'` works for `get text` / `get value` when session is healthy.
+Never leave a ref such as `@eN` bare; write it in single quotes as `'@e7'`, the form PowerShell accepts. Never pass `--%` stop-parsing through `agent-browser` either. A quoted `'@e7'` works for `get text` and `get value` when the session is healthy.
 
 ### 2.6 Headed vs headless
 
@@ -163,9 +145,7 @@ agent-browser --session redmuffin find role button click --name "Click me"
 | Headless | (default)  | CI, unattended loops   |
 | Headed   | `--headed` | Human watching locally |
 
-- Headless may flash a small black window on Windows — normal.
-- Never change `--headed` on a running daemon — `close` session first.
-- Headless works on redmuffin.net with Blazor `--fn` wait in isolated session.
+Headless mode may flash a small black window on Windows, which is normal. Never change `--headed` on a daemon that is already running; run `close` on that session first. Headless also works on redmuffin.net once the Blazor `--fn` wait has run in an isolated session.
 
 ### 2.7 Cleanup
 
@@ -187,19 +167,11 @@ Get-CimInstance Win32_Process | Where-Object {
 agent-browser close --all
 ```
 
-Never run `close --all` while a human inspects a headed browser.
-Never kill user **Brave** — only `~/.agent-browser` bundled-Chromium processes (`chrome.exe` in agent-browser context = Chromium, not user Chrome).
+Never run `close --all` while a human is inspecting a headed browser, and never kill the user's **Brave**. Kill only the bundled-Chromium processes under `~/.agent-browser`; a `chrome.exe` that carries agent-browser context is Chromium, not the user's Chrome.
 
 ### 2.8 Daemon dies silently mid-session (Windows, ≤ 0.38.2)
 
-Cause: upstream [vercel-labs/agent-browser#1993](https://github.com/vercel-labs/agent-browser/issues/1993).
-On Windows the daemon keeps the launching CLI's piped stderr. That CLI exits at
-once, so the next daemon warning write hits a closed pipe and panics the
-daemon. The daemon dies without output; the next command then starts a fresh
-daemon and browser, and `get url` answers `about:blank` with exit code 0. Page
-state is lost. Blazor dev pages emit the trigger warnings routinely. Fix is
-pending in PR #2051 — for earlier releases, attach every session to a manually
-started daemon whose stderr is redirected to a file:
+The cause is upstream [vercel-labs/agent-browser#1993](https://github.com/vercel-labs/agent-browser/issues/1993). On Windows the daemon holds on to the piped stderr of the CLI that launched it. That CLI exits immediately, so the daemon's next warning write meets a closed pipe and panics. It dies with no output, and the next command quietly starts a fresh daemon and browser, whose `get url` answers `about:blank` with exit code 0. The page state is gone. Blazor dev pages emit the triggering warnings often enough that this happens in ordinary work. The fix is pending in PR #2051, so for earlier releases attach every session to a daemon you start by hand, with its stderr redirected to a file:
 
 ```powershell
 # 1. Probe. "active": true with a numeric pid means a live daemon — attach to it.
@@ -219,25 +191,17 @@ cmd /c "set AGENT_BROWSER_DAEMON=1&& set AGENT_BROWSER_SESSION=redmuffin&& $env:
 agent-browser --session redmuffin session info --json
 ```
 
-Verified 2026-10-09 on 0.38.2: the manually attached daemon survived 8 minutes
-of idle with the page and preset localStorage intact; normal daemons died
-within minutes of their launching CLI exiting. Do not change launch flags
-between commands (`--headed`, `--idle-timeout`, `AGENT_BROWSER_*` env): a value
-change still restarts the daemon silently (upstream #1742/#1835/#1939).
-After a close-then-open, redirect CLI output to files rather than letting
-PowerShell capture it — captured output can hang the CLI (upstream #1407).
+A test on 0.38.2 on 2026-10-09 confirmed the difference: the daemon attached by hand stayed alive through 8 minutes of idle with its page and preset localStorage intact, while normal daemons died within minutes of the CLI that launched them exiting. Keep the launch flags identical from one command to the next, including `--headed`, `--idle-timeout`, and the `AGENT_BROWSER_*` environment, because a changed value still restarts the daemon without a word (upstream #1742/#1835/#1939). After a close followed by an open, send the CLI output to files; if PowerShell captures it instead, the CLI can hang (upstream #1407).
 
 ---
 
 ## 3 — Standard agent workflow
 
-Operational procedure for any browser task (QA, screenshot, nav check, form).
+Follow this procedure for any browser task: QA, a screenshot, a navigation check, or a form.
 
 ### 3.0 Default local target (99%) — frontend-only
 
-**This is the default** for agent browser work on this app unless the user or
-scenario explicitly names production, real Functions HTTP, or another full
-stack.
+Agent browser work on this app starts from this target by default. The user or the scenario has to name production, real Functions HTTP, or another full stack before the target changes.
 
 | Rule                | Detail                                                                                                                                                           |
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -270,13 +234,11 @@ agent-browser --session redmuffin console
 agent-browser --session redmuffin close
 ```
 
-Port and profiles: `src/redmuffin.Blazor.StaticWeb/Properties/launchSettings.json`
-— never invent alternate hosts. Host conventions: `rm-dev-environment`.
+Never invent an alternate host; the ports and profiles live in `src/redmuffin.Blazor.StaticWeb/Properties/launchSettings.json`. Host conventions are in `rm-dev-environment`.
 
 ### 3.1 Production / deployed target (opt-in)
 
-Use only when the task targets the live site (or another named origin). Same
-session rules and Blazor wait; different base URL.
+Use this target only when the task names the live site or another origin. The session rules and the Blazor wait are the same; only the base URL changes.
 
 ```powershell
 agent-browser --headed --session redmuffin open https://redmuffin.net
@@ -359,9 +321,9 @@ When WASM is loaded, `snapshot -i` includes:
   API HEALTH
 - Regions: `main "redmuffin.StaticWeb"`, `Emoji Display`, `Interactive Controls`
 - Controls: `Click me`, `Demo Input:` textbox, `Submit Form`
-- PAGE PERFORMANCE widget (WASM metrics) as interactive ref
+- PAGE PERFORMANCE: the WASM metrics widget, exposed as an interactive ref
 
-~30 lines vs thousands for raw DOM.
+The result is about 30 lines, where the raw DOM runs to thousands.
 
 ---
 
@@ -369,19 +331,19 @@ When WASM is loaded, `snapshot -i` includes:
 
 ### High value
 
-1. Agent-driven QA — routes, snapshot regressions (**default: local frontend-only**, §3.0)
-2. Accessibility — ARIA roles, labels, regions in snapshot
-3. Visual evidence — `screenshot --annotate` for PRs
-4. Live-site complement to bUnit (opt-in origin §3.1)
-5. API Health route — navigate + `console` / `network requests` (still frontend-only unless real API is named)
-6. Web Vitals — `vitals --json`
+1. Agent-driven QA: walk the routes and watch for snapshot regressions, with the local frontend-only host as the default (§3.0).
+2. Accessibility: read the ARIA roles, labels, and regions straight from the snapshot.
+3. Visual evidence: attach `screenshot --annotate` output to a PR.
+4. Live-site checks that complement bUnit, run on the opt-in origin in §3.1.
+5. API Health: navigate to the route and read `console` and `network requests`; it stays frontend-only unless the task names a real API.
+6. Web Vitals: `vitals --json`.
 
 ### Low value / skip
 
-- `chat` mode (harness has an agent)
-- Electron/Slack skills
-- Auth vault (no login on site)
-- Repeatable test-runner scripts (use §3 per task)
+- `chat` mode, because the harness already has an agent.
+- The Electron and Slack skills.
+- The auth vault, because the site has no login.
+- Repeatable test-runner scripts; use §3 once per task.
 
 ---
 
@@ -409,8 +371,7 @@ When WASM is loaded, `snapshot -i` includes:
 
 ## Out of scope
 
-Never use this skill for: bUnit/TUnit (`rm-test-mechanics`, `rm-test-tdd`), or
-component architecture docs (`rm-ui-blazor` / `rm-design-architecture`).
+Never use this skill for bUnit or TUnit work, which belongs to `rm-coding-test-mechanics` and `rm-coding-test-tdd`, or for component architecture docs, which belong to `rm-coding-ui-blazor` and `rm-coding-design-architecture`.
 
 ---
 

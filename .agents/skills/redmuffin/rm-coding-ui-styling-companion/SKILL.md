@@ -6,19 +6,14 @@ purpose: Repo-specific styling stack and migration state for redmuffin.Blazor.St
 
 # rm-coding-ui-styling-companion
 
-Companion to `rm-coding-ui-styling`: the global skill owns CSS standards,
-accessibility, and framework pattern catalogs; this skill owns only this
-repo's stack and migration. On a conflict between the two, this skill wins
-for this repo.
+This skill is the companion to `rm-coding-ui-styling`. The global skill owns the CSS standards, accessibility, and the framework pattern catalogs; this one owns only this repo's stack and migration. Where the two conflict, this skill wins for this repo.
 
 ## Current stack
 
-- **Foundation 6** — self-hosted SCSS, selective `@include` (9 of ~38 modules)
-- **Font Awesome 6.7.0** — self-hosted woff2
-- **Build** — `dart-sass` CLI → `app.min.css`
-- **Migration target:** daisyUI v5 + Tailwind CSS v4 (Foundation 6
-  maintenance mode). Full mapping, dev CDN workflow, production CLI:
-  [migration-daisyui.md](references/migration-daisyui.md).
+- **Foundation 6**: self-hosted SCSS, with 10 of about 38 modules pulled in through selective `@include`.
+- **Font Awesome 6.7.0**: self-hosted as woff2.
+- **Build**: the `dart-sass` CLI produces `app.min.css`.
+- **Migration target:** daisyUI v5 and Tailwind CSS v4, because Foundation 6 is in maintenance mode. The full mapping, the dev CDN workflow, and the production CLI live in [migration-daisyui.md](references/migration-daisyui.md).
 
 ## Reference routing
 

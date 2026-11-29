@@ -48,12 +48,9 @@ public sealed partial class GetHelloHandlerTests
 
         public Task<Result<string>> GetHelloAsync(CancellationToken cancellationToken = default)
         {
-            if (FailureError is not null)
-            {
-                return Task.FromResult(Result.Failure<string>(FailureError));
-            }
-
-            return Task.FromResult(Result.Success(_response));
+            return FailureError is not null
+                ? Task.FromResult(Result.Failure<string>(FailureError))
+                : Task.FromResult(Result.Success(_response));
         }
     }
 }

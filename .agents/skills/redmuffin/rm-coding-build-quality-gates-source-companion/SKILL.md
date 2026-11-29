@@ -6,25 +6,20 @@ purpose: Repo-specific home and procedures for the QualityGates tool source.
 
 # rm-coding-build-quality-gates-source-companion
 
-Companion to `rm-coding-build-quality-gates-source`: the global skill
-owns gate patterns and CLI conventions; this skill owns only where the
-tool source lives and how it ships. The tool source lives in this repo
-under `tools/` (own solution, own `global.json` pin).
+This skill is the companion to `rm-coding-build-quality-gates-source`. The global skill owns the gate patterns and the CLI conventions; this one owns only where the tool source lives and how it ships. That source sits in this repo under `tools/`, with its own solution and its own `global.json` pin.
 
 ## Build and test
 
-Run all tool-source commands from `tools/`:
+Run every tool-source command from `tools/`:
 
 ```bash
 dotnet build src/redmuffin.Tools.QualityGates --verbosity quiet
 dotnet run --project tests/redmuffin.Tools.QualityGates.Tests
 ```
 
-Full verify cycle: `dotnet clean`, `dotnet build`, then the test run as
-above. Run `dotnet format` from the tools solution root, never with
-`--severity info`.
+To verify the whole tool, run `dotnet clean`, then `dotnet build`, then the test run above. Run `dotnet format` from the root of the tools solution, and never pass `--severity info`.
 
-Source fallback for developing the tool itself:
+When you work on the tool itself, run it from source instead:
 
 ```bash
 cd tools
@@ -33,10 +28,7 @@ dotnet run --project src/redmuffin.Tools.QualityGates -- <gate> [options]
 
 ## Feed
 
-The global `quality-gates` command installs from this repo's private
-local feed through the mapped `tools/nuget.config`; it is not published
-to NuGet.org. Pack and update the global command only after changing the
-package version, following the private-feed procedure in `rm-sysadmin`.
+The global `quality-gates` command installs from a private local feed in this repo, mapped through `tools/nuget.config`; the tool is not published to NuGet.org. Pack and update the global command only after you change the package version, following the private-feed procedure in `rm-sysadmin`.
 
 ## Project structure
 
@@ -58,8 +50,4 @@ tools/
 
 ## New-gate wiring
 
-New gates follow `CrapCommand` / `CrapHandler` exactly. Wire into
-`Program.cs` (`rootCommand.Subcommands.Add(XxxCommand.Create());`) and
-hook into `AllCommand.cs` with appropriate flags. Add test fixture
-projects under `tests/.../Fixtures/` when the gate needs real project
-execution.
+A new gate follows the shape of `CrapCommand` and `CrapHandler` exactly. Wire it into `Program.cs` with `rootCommand.Subcommands.Add(XxxCommand.Create());`, and hook it into `AllCommand.cs` with the flags it needs. When the gate executes real test projects, add fixture projects under `tests/.../Fixtures/`.

@@ -12,15 +12,20 @@ namespace redmuffin.Blazor.StaticWeb.Core.Services;
 public sealed partial class PageAssemblyLoader(
     LazyAssemblyLoader assemblyLoader,
     IJSRuntime jsRuntime,
-    ILogger<PageAssemblyLoader> logger) : IPageAssemblyLoader
+    ILogger<PageAssemblyLoader> logger
+) : IPageAssemblyLoader
 {
-    private readonly LazyAssemblyLoader _assemblyLoader =
-        assemblyLoader ?? throw new ArgumentNullException(nameof(assemblyLoader));
+    private readonly LazyAssemblyLoader _assemblyLoader = assemblyLoader
+        ?? throw new ArgumentNullException(nameof(assemblyLoader));
 
-    private readonly IJSRuntime _jsRuntime = jsRuntime ?? throw new ArgumentNullException(nameof(jsRuntime));
-    private readonly ILogger<PageAssemblyLoader> _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+    private readonly IJSRuntime _jsRuntime = jsRuntime
+        ?? throw new ArgumentNullException(nameof(jsRuntime));
+    private readonly ILogger<PageAssemblyLoader> _logger = logger
+        ?? throw new ArgumentNullException(nameof(logger));
     private readonly List<Assembly> _loadedAssemblies = [];
-    private readonly ConcurrentDictionary<string, Task> _loadTasks = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, Task> _loadTasks = new(
+        StringComparer.OrdinalIgnoreCase
+    );
     private readonly Lock _loadedAssembliesGate = new();
 
     public IReadOnlyList<Assembly> LoadedAssemblies
@@ -36,19 +41,20 @@ public sealed partial class PageAssemblyLoader(
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(pageKey);
 
-        if (!PageAssemblyCatalog.TryGetAssemblies(pageKey, out var assemblyFileNames) ||
-            assemblyFileNames.Count == 0)
-            return Task.CompletedTask;
+        var hasAssemblies =
+            PageAssemblyCatalog.TryGetAssemblies(pageKey, out var assemblyFileNames)
+            && assemblyFileNames.Count > 0;
+        Func<string, Task> loadTask = key =>
+            LoadPageAssembliesWithRetrySlotAsync(key, assemblyFileNames, cancellationToken);
 
-        return _loadTasks.GetOrAdd(
-            pageKey,
-            key => LoadPageAssembliesWithRetrySlotAsync(key, assemblyFileNames, cancellationToken));
+        return hasAssemblies ? _loadTasks.GetOrAdd(pageKey, loadTask) : Task.CompletedTask;
     }
 
     private async Task LoadPageAssembliesWithRetrySlotAsync(
         string pageKey,
         IReadOnlyList<string> assemblyFileNames,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         try
         {
@@ -62,7 +68,9 @@ public sealed partial class PageAssemblyLoader(
         }
     }
 
-    public async Task PrefetchHomePrimaryJourneysAsync(CancellationToken cancellationToken = default)
+    public async Task PrefetchHomePrimaryJourneysAsync(
+        CancellationToken cancellationToken = default
+    )
     {
         if (await IsSaveDataEnabledAsync(cancellationToken).ConfigureAwait(false))
         {
@@ -87,7 +95,8 @@ public sealed partial class PageAssemblyLoader(
     private async Task LoadPageAssembliesAsync(
         string pageKey,
         IReadOnlyList<string> assemblyFileNames,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -115,7 +124,8 @@ public sealed partial class PageAssemblyLoader(
             return await _jsRuntime
                 .InvokeAsync<bool>(
                     "eval",
-                    "!!(navigator.connection && navigator.connection.saveData === true)")
+                    "!!(navigator.connection && navigator.connection.saveData === true)"
+                )
                 .ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is JSException or InvalidOperationException)

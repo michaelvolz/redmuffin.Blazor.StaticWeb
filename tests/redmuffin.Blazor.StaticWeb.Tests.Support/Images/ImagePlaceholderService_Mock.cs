@@ -124,9 +124,9 @@ public sealed class ImagePlaceholderService_Mock : IImagePlaceholderService
     public string GetImageUrl(RaindropItem item, IDictionary<string, string> imageUrlCache)
     {
         var key = item.Link ?? item.Id.ToString(CultureInfo.InvariantCulture);
-        return _imageUrls.TryGetValue(key, out var url) ? url
-            : imageUrlCache.TryGetValue(key, out var cachedUrl) ? cachedUrl
-            : _defaultPlaceholder;
+        return (_imageUrls.TryGetValue(key, out var url) ? url : null)
+            ?? (imageUrlCache.TryGetValue(key, out var cachedUrl) ? cachedUrl : null)
+            ?? _defaultPlaceholder;
     }
 
     /// <inheritdoc />
