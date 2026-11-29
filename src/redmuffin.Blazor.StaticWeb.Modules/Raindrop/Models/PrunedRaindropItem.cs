@@ -62,23 +62,16 @@ public sealed class PrunedRaindropItem
 
     // Explicit validation: the DataAnnotations Validator path is reflection-based and
     // reports IL2026 on .NET 10 trimmed publishes.
-    private string? GetValidationErrorOrNull()
-    {
-        if (Id < 1)
-            return "ID must be a positive value.";
-
-        if (Title is { Length: > 500 })
-            return "Title cannot exceed 500 characters.";
-
-        if (Excerpt is { Length: > 2000 })
-            return "Excerpt cannot exceed 2000 characters.";
-
-        if (Link is not null && !Uri.TryCreate(Link, UriKind.Absolute, out _))
-            return "Link must be a valid absolute URI.";
-
-        if (Cover is not null && !Uri.TryCreate(Cover, UriKind.Absolute, out _))
-            return "Cover must be a valid absolute URI.";
-
-        return null;
-    }
+    private string? GetValidationErrorOrNull() =>
+        this switch
+        {
+            { Id: < 1 } => "ID must be a positive value.",
+            { Title.Length: > 500 } => "Title cannot exceed 500 characters.",
+            { Excerpt.Length: > 2000 } => "Excerpt cannot exceed 2000 characters.",
+            { Link: not null } when !Uri.TryCreate(Link, UriKind.Absolute, out _) =>
+                "Link must be a valid absolute URI.",
+            { Cover: not null } when !Uri.TryCreate(Cover, UriKind.Absolute, out _) =>
+                "Cover must be a valid absolute URI.",
+            _ => null,
+        };
 }

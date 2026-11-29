@@ -245,11 +245,6 @@ internal static class StaticStateReachability
         }
 
         var type = value.GetType();
-        if (type.IsPrimitive || type.IsEnum || type.IsPointer)
-        {
-            return false;
-        }
-
-        return true;
+        return !type.IsPrimitive && !type.IsEnum && !type.IsPointer;
     }
 }

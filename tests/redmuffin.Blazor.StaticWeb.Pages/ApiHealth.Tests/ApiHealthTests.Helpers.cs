@@ -56,9 +56,7 @@ public sealed partial class ApiHealthTests
             Initialize(baseUri, baseUri);
         }
 
-        protected override void NavigateToCore(string uri, NavigationOptions options)
-        {
-        }
+        protected override void NavigateToCore(string uri, NavigationOptions options) { }
     }
 
     public sealed class IMediator_Mock : IMediator
@@ -71,80 +69,125 @@ public sealed partial class ApiHealthTests
             _response = response;
         }
 
-        public ValueTask<TResponse> Send<TResponse>(IRequest<TResponse> request, CancellationToken cancellationToken = default)
+        public ValueTask<TResponse> Send<TResponse>(
+            IRequest<TResponse> request,
+            CancellationToken cancellationToken = default
+        )
         {
             SendCount++;
-            if (request is GetHelloQuery)
-            {
-                return new ValueTask<TResponse>((TResponse)(object)Result.Success(new HelloResponse(_response)));
-            }
-
-            throw new InvalidOperationException($"Unexpected request type: {request.GetType().Name}");
+            return request is GetHelloQuery
+                ? new ValueTask<TResponse>(
+                    (TResponse)(object)Result.Success(new HelloResponse(_response))
+                )
+                : throw new InvalidOperationException(
+                    $"Unexpected request type: {request.GetType().Name}"
+                );
         }
 
-        public ValueTask<TResponse> Send<TResponse>(ICommand<TResponse> command, CancellationToken cancellationToken = default)
-            => throw new NotSupportedException();
+        public ValueTask<TResponse> Send<TResponse>(
+            ICommand<TResponse> command,
+            CancellationToken cancellationToken = default
+        ) => throw new NotSupportedException();
 
-        public ValueTask<TResponse> Send<TResponse>(IQuery<TResponse> query, CancellationToken cancellationToken = default)
+        public ValueTask<TResponse> Send<TResponse>(
+            IQuery<TResponse> query,
+            CancellationToken cancellationToken = default
+        )
         {
             SendCount++;
-            return new ValueTask<TResponse>((TResponse)(object)Result.Success(new HelloResponse(_response)));
+            return new ValueTask<TResponse>(
+                (TResponse)(object)Result.Success(new HelloResponse(_response))
+            );
         }
 
-        public ValueTask<object?> Send(object message, CancellationToken cancellationToken = default)
-            => throw new NotSupportedException();
+        public ValueTask<object?> Send(
+            object message,
+            CancellationToken cancellationToken = default
+        ) => throw new NotSupportedException();
 
-        public IAsyncEnumerable<TResponse> CreateStream<TResponse>(IStreamRequest<TResponse> request, CancellationToken cancellationToken = default)
-            => throw new NotSupportedException();
+        public IAsyncEnumerable<TResponse> CreateStream<TResponse>(
+            IStreamRequest<TResponse> request,
+            CancellationToken cancellationToken = default
+        ) => throw new NotSupportedException();
 
-        public IAsyncEnumerable<TResponse> CreateStream<TResponse>(IStreamCommand<TResponse> command, CancellationToken cancellationToken = default)
-            => throw new NotSupportedException();
+        public IAsyncEnumerable<TResponse> CreateStream<TResponse>(
+            IStreamCommand<TResponse> command,
+            CancellationToken cancellationToken = default
+        ) => throw new NotSupportedException();
 
-        public IAsyncEnumerable<TResponse> CreateStream<TResponse>(IStreamQuery<TResponse> query, CancellationToken cancellationToken = default)
-            => throw new NotSupportedException();
+        public IAsyncEnumerable<TResponse> CreateStream<TResponse>(
+            IStreamQuery<TResponse> query,
+            CancellationToken cancellationToken = default
+        ) => throw new NotSupportedException();
 
-        public IAsyncEnumerable<object?> CreateStream(object message, CancellationToken cancellationToken = default)
-            => throw new NotSupportedException();
+        public IAsyncEnumerable<object?> CreateStream(
+            object message,
+            CancellationToken cancellationToken = default
+        ) => throw new NotSupportedException();
 
-        public ValueTask Publish<TNotification>(TNotification notification, CancellationToken cancellationToken = default)
-            where TNotification : INotification
-            => throw new NotSupportedException();
+        public ValueTask Publish<TNotification>(
+            TNotification notification,
+            CancellationToken cancellationToken = default
+        )
+            where TNotification : INotification => throw new NotSupportedException();
 
-        public ValueTask Publish(object notification, CancellationToken cancellationToken = default)
-            => throw new NotSupportedException();
+        public ValueTask Publish(
+            object notification,
+            CancellationToken cancellationToken = default
+        ) => throw new NotSupportedException();
     }
 
     public sealed class IMediator_FailingMock : IMediator
     {
-        public ValueTask<TResponse> Send<TResponse>(IRequest<TResponse> request, CancellationToken cancellationToken = default)
-            => new((TResponse)(object)Result.Failure<HelloResponse>("Simulated mediator error"));
+        public ValueTask<TResponse> Send<TResponse>(
+            IRequest<TResponse> request,
+            CancellationToken cancellationToken = default
+        ) => new((TResponse)(object)Result.Failure<HelloResponse>("Simulated mediator error"));
 
-        public ValueTask<TResponse> Send<TResponse>(ICommand<TResponse> command, CancellationToken cancellationToken = default)
-            => throw new NotSupportedException();
+        public ValueTask<TResponse> Send<TResponse>(
+            ICommand<TResponse> command,
+            CancellationToken cancellationToken = default
+        ) => throw new NotSupportedException();
 
-        public ValueTask<TResponse> Send<TResponse>(IQuery<TResponse> query, CancellationToken cancellationToken = default)
-            => new((TResponse)(object)Result.Failure<HelloResponse>("Simulated mediator error"));
+        public ValueTask<TResponse> Send<TResponse>(
+            IQuery<TResponse> query,
+            CancellationToken cancellationToken = default
+        ) => new((TResponse)(object)Result.Failure<HelloResponse>("Simulated mediator error"));
 
-        public ValueTask<object?> Send(object message, CancellationToken cancellationToken = default)
-            => throw new NotSupportedException();
+        public ValueTask<object?> Send(
+            object message,
+            CancellationToken cancellationToken = default
+        ) => throw new NotSupportedException();
 
-        public IAsyncEnumerable<TResponse> CreateStream<TResponse>(IStreamRequest<TResponse> request, CancellationToken cancellationToken = default)
-            => throw new NotSupportedException();
+        public IAsyncEnumerable<TResponse> CreateStream<TResponse>(
+            IStreamRequest<TResponse> request,
+            CancellationToken cancellationToken = default
+        ) => throw new NotSupportedException();
 
-        public IAsyncEnumerable<TResponse> CreateStream<TResponse>(IStreamCommand<TResponse> command, CancellationToken cancellationToken = default)
-            => throw new NotSupportedException();
+        public IAsyncEnumerable<TResponse> CreateStream<TResponse>(
+            IStreamCommand<TResponse> command,
+            CancellationToken cancellationToken = default
+        ) => throw new NotSupportedException();
 
-        public IAsyncEnumerable<TResponse> CreateStream<TResponse>(IStreamQuery<TResponse> query, CancellationToken cancellationToken = default)
-            => throw new NotSupportedException();
+        public IAsyncEnumerable<TResponse> CreateStream<TResponse>(
+            IStreamQuery<TResponse> query,
+            CancellationToken cancellationToken = default
+        ) => throw new NotSupportedException();
 
-        public IAsyncEnumerable<object?> CreateStream(object message, CancellationToken cancellationToken = default)
-            => throw new NotSupportedException();
+        public IAsyncEnumerable<object?> CreateStream(
+            object message,
+            CancellationToken cancellationToken = default
+        ) => throw new NotSupportedException();
 
-        public ValueTask Publish<TNotification>(TNotification notification, CancellationToken cancellationToken = default)
-            where TNotification : INotification
-            => throw new NotSupportedException();
+        public ValueTask Publish<TNotification>(
+            TNotification notification,
+            CancellationToken cancellationToken = default
+        )
+            where TNotification : INotification => throw new NotSupportedException();
 
-        public ValueTask Publish(object notification, CancellationToken cancellationToken = default)
-            => throw new NotSupportedException();
+        public ValueTask Publish(
+            object notification,
+            CancellationToken cancellationToken = default
+        ) => throw new NotSupportedException();
     }
 }

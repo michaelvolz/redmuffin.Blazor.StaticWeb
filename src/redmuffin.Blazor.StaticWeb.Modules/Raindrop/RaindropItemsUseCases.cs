@@ -16,24 +16,30 @@ internal static class RaindropItemsUseCases
         IRaindropItemsStorage storage,
         Func<CancellationToken, Task<Result<IReadOnlyList<RaindropItem>>>> fetchAsync,
         string cacheKey,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         ArgumentNullException.ThrowIfNull(storage);
         ArgumentNullException.ThrowIfNull(fetchAsync);
         ArgumentException.ThrowIfNullOrWhiteSpace(cacheKey);
 
         var cached = await storage.TryGetAsync(cacheKey, cancellationToken).ConfigureAwait(false);
-        if (cached is not null)
-            return Result.Success(new RaindropItemsResponse(cached, IsFromCache: true, HasUpdateAvailable: false));
-
-        return await FetchAndCacheAsync(storage, fetchAsync, cacheKey, cancellationToken).ConfigureAwait(false);
+        return cached switch
+        {
+            not null => Result.Success(
+                new RaindropItemsResponse(cached, IsFromCache: true, HasUpdateAvailable: false)
+            ),
+            _ => await FetchAndCacheAsync(storage, fetchAsync, cacheKey, cancellationToken)
+                .ConfigureAwait(false),
+        };
     }
 
     public static Task<Result<RaindropItemsResponse>> RefreshAsync(
         IRaindropItemsStorage storage,
         Func<CancellationToken, Task<Result<IReadOnlyList<RaindropItem>>>> fetchAsync,
         string cacheKey,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         ArgumentNullException.ThrowIfNull(storage);
         ArgumentNullException.ThrowIfNull(fetchAsync);
@@ -46,7 +52,8 @@ internal static class RaindropItemsUseCases
         IRaindropItemsStorage storage,
         Func<CancellationToken, Task<Result<IReadOnlyList<RaindropItem>>>> fetchAsync,
         string cacheKey,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         var fetchResult = await fetchAsync(cancellationToken).ConfigureAwait(false);
         if (fetchResult.IsFailure)
@@ -63,6 +70,8 @@ internal static class RaindropItemsUseCases
             _ = ex;
         }
 
-        return Result.Success(new RaindropItemsResponse(items, IsFromCache: false, HasUpdateAvailable: false));
+        return Result.Success(
+            new RaindropItemsResponse(items, IsFromCache: false, HasUpdateAvailable: false)
+        );
     }
 }

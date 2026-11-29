@@ -89,12 +89,11 @@ public sealed class RaindropMediator_Mock : IMediator
             RefreshCallCount++;
 
             // Double-refresh is gated by the page (_context.IsRefreshing), not wall-clock delay.
-            if (_refreshFailure is not null)
-                return ValueTask.FromResult(
-                    (TResponse)(object)Result.Failure<RaindropItemsResponse>(_refreshFailure)
-                );
+            var refreshResult = _refreshFailure is not null
+                ? Result.Failure<RaindropItemsResponse>(_refreshFailure)
+                : _refreshResult;
 
-            return ValueTask.FromResult((TResponse)(object)_refreshResult);
+            return ValueTask.FromResult((TResponse)(object)refreshResult);
         }
 
         throw new InvalidOperationException($"Unexpected request type: {request.GetType().Name}");

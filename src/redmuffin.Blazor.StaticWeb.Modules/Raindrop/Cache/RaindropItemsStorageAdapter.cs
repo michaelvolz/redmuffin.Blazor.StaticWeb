@@ -8,29 +8,29 @@ namespace redmuffin.Blazor.StaticWeb.Modules.Raindrop.Cache;
 /// </summary>
 public sealed class RaindropItemsStorageAdapter(IRaindropItemsCache cache) : IRaindropItemsStorage
 {
-    private readonly IRaindropItemsCache _cache = cache ?? throw new ArgumentNullException(nameof(cache));
+    private readonly IRaindropItemsCache _cache = cache
+        ?? throw new ArgumentNullException(nameof(cache));
 
     /// <inheritdoc />
     public async Task<IReadOnlyList<RaindropItem>?> TryGetAsync(
         string cacheKey,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         var result = await _cache.GetAsync(cacheKey, cancellationToken).ConfigureAwait(false);
-        if (result.IsSuccess && result.Data is not null)
-            return result.Data is IReadOnlyList<RaindropItem> list ? list : result.Data.ToList();
-
-        return null;
+        return result.IsSuccess && result.Data is not null
+            ? (result.Data as IReadOnlyList<RaindropItem>) ?? result.Data.ToList()
+            : null;
     }
 
     /// <inheritdoc />
     public Task SetAsync(
         string cacheKey,
         IReadOnlyList<RaindropItem> items,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
-        IList<RaindropItem> mutable = items is IList<RaindropItem> list
-            ? list
-            : items.ToList();
+        IList<RaindropItem> mutable = items is IList<RaindropItem> list ? list : items.ToList();
         return _cache.SetAsync(cacheKey, mutable, cancellationToken);
     }
 }

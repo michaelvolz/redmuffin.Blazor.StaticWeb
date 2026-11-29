@@ -105,6 +105,7 @@
   <!-- .NET analyzers - enabled for ALL configurations -->
   <PropertyGroup>
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <AnalysisLevel>latest</AnalysisLevel>
     <AnalysisMode>recommended</AnalysisMode>
     <AnalysisModeGlobalization>None</AnalysisModeGlobalization>

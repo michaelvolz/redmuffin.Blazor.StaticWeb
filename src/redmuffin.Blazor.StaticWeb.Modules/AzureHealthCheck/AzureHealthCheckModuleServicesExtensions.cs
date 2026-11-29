@@ -11,18 +11,23 @@ public static class AzureHealthCheckModuleServicesExtensions
     // cold start when the implementation assembly is lazy-loaded.
     public static IServiceCollection AddAzureHealthCheckModule(
         this IServiceCollection services,
-        bool useSyntheticData)
+        bool useSyntheticData
+    )
     {
         services.TryAddScoped<HealthCheckService>();
         services.TryAddScoped<SyntheticHealthCheckService>();
 
         if (useSyntheticData)
         {
-            services.AddScoped<IHealthCheckService>(static sp => sp.GetRequiredService<SyntheticHealthCheckService>());
+            services.AddScoped<IHealthCheckService>(static sp =>
+                sp.GetRequiredService<SyntheticHealthCheckService>()
+            );
         }
         else
         {
-            services.AddScoped<IHealthCheckService>(static sp => sp.GetRequiredService<HealthCheckService>());
+            services.AddScoped<IHealthCheckService>(static sp =>
+                sp.GetRequiredService<HealthCheckService>()
+            );
         }
 
         return services;
@@ -32,16 +37,15 @@ public static class AzureHealthCheckModuleServicesExtensions
     public static IHealthCheckService CreateHealthCheckService(
         IHttpClientFactory httpClientFactory,
         ILoggerFactory loggerFactory,
-        bool useSyntheticData)
+        bool useSyntheticData
+    )
     {
         ArgumentNullException.ThrowIfNull(httpClientFactory);
         ArgumentNullException.ThrowIfNull(loggerFactory);
 
-        if (useSyntheticData)
-            return new SyntheticHealthCheckService();
-
-        return new HealthCheckService(
-            httpClientFactory,
-            loggerFactory.CreateLogger<HealthCheckService>());
+        var serviceLogger = loggerFactory.CreateLogger<HealthCheckService>();
+        return useSyntheticData
+            ? new SyntheticHealthCheckService()
+            : new HealthCheckService(httpClientFactory, serviceLogger);
     }
 }
