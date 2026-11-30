@@ -1,4 +1,4 @@
-﻿using System.Collections.Immutable;
+using System.Collections.Immutable;
 using System.Globalization;
 using System.IO.Pipes;
 using System.Text;
@@ -391,16 +391,16 @@ public sealed class Daemon : IAsyncDisposable
         );
         var text = SourceText.From(originalText, Encoding.UTF8);
 
+        var documentInfo = DocumentInfo.Create(
+            DocumentId.CreateNewId(projectId),
+            Path.GetFileName(filePath),
+            filePath: filePath,
+            loader: TextLoader.From(TextAndVersion.Create(text, VersionStamp.Create()))
+        );
+
         return document is not null
             ? solution.WithDocumentText(document.Id, text)
-            : solution.AddDocument(
-                DocumentInfo.Create(
-                    DocumentId.CreateNewId(projectId),
-                    Path.GetFileName(filePath),
-                    filePath: filePath,
-                    loader: TextLoader.From(TextAndVersion.Create(text, VersionStamp.Create()))
-                )
-            );
+            : solution.AddDocument(documentInfo);
     }
 
     private async Task IdleWatcherAsync(TimeSpan idleTimeout)
@@ -425,14 +425,13 @@ public sealed class Daemon : IAsyncDisposable
     private static TimeSpan GetIdleTimeout()
     {
         var raw = Environment.GetEnvironmentVariable("CONFIGUREAWAITFIXER_IDLE_SECONDS");
-        return
+        var hasConfiguredTimeout =
             int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out var seconds)
-            && seconds > 0
-            ? TimeSpan.FromSeconds(seconds)
-            : TimeSpan.FromMinutes(15);
+            && seconds > 0;
+        return hasConfiguredTimeout ? TimeSpan.FromSeconds(seconds) : TimeSpan.FromMinutes(15);
     }
 }
 
 // clj-mutate-manifest-begin
-// {"version":1,"testedAt":"2026-08-04T19:44:28.6858589Z","moduleHash":"91e139d78f4aadb91b52d240a139c1970fb7a7b8db678ad222bcb65b8d98b8ea","forms":[{"id":"RunAsync","line":48,"endLine":63,"hash":"1f4e9cb2054d8a047713ab686f1de7b0309bbca75dcd8403567085d299c4efd9"},{"id":"DisposeAsync","line":66,"endLine":72,"hash":"4e9cd45a9cd16e12279d2468a1b0d92d374058b49df406cd4a4a82d95990b410"},{"id":"RunAsyncCoreAsync","line":74,"endLine":100,"hash":"928c7cf73d5c1efc01b484836047d6bc2ef472643da08720039fa676162972f4"},{"id":"AcceptLoopAsync","line":102,"endLine":136,"hash":"21575797928d1a07014127eda1caa3dfedde63495ad0a1b4455b4e631907726d"},{"id":"HandleClientAsync","line":138,"endLine":170,"hash":"11db63e78893d406a97d8b40fa6400beb4a63e523d9b824a9b20ad289eff0de8"},{"id":"TryRespondFailureAsync","line":172,"endLine":186,"hash":"d34c9436b0b52e885c088d209f1438cc4bbb1eeb3301e4672fde68d1ea9a5c37"},{"id":"HandleRequestAsync","line":188,"endLine":228,"hash":"d5f3d7169bc8b47a2b5ef60bafdc3fef3d97883b349cec2034f7809dc6f7d6e5"},{"id":"GetDiagnosticsAsync","line":230,"endLine":263,"hash":"8d6f7c0fd8ed946740062d215a269cdae266cd22e8b66d3858af280d522b56f6"},{"id":"EnsureProjectOpenAsync","line":265,"endLine":278,"hash":"90a0fbfde29406f73b48e7ad6fd328fd6f8fe8cd5a01c735b1346fa1ee8f9181"},{"id":"SyncDocumentAsync","line":280,"endLine":335,"hash":"a807743236da79786146c48844f27bf544fb1f41625e918b6383651ccaf5a6ad"},{"id":"IdleWatcherAsync","line":337,"endLine":353,"hash":"da7025771c2d1e0d28a2836e28d622cc6158ab7239c73bf5a203db92331b7498"},{"id":"GetIdleTimeout","line":355,"endLine":361,"hash":"b16bab60e741c1f50bf95588c16608fbbf8577e357b77fe2e14d6ba4aaa15bae"}]}
+// {"version":1,"testedAt":"2026-11-30T17:51:01.7662882Z","moduleHash":"e2a5f66d17fa3c124c3fa811fb51a47e098f46e3914af404e9b7a6b9dd77b620","forms":[{"id":"RunAsync","line":53,"endLine":71,"hash":"35e6909875e617a553cb5a35ddaae15bb4698e26c85a5938b84234e07728e207"},{"id":"ApplyEnvironmentOverrides","line":73,"endLine":81,"hash":"ad949b4c4d708978c65a51add264a307442bcebada4926f9a7cae89ca943db56"},{"id":"DisposeAsync","line":84,"endLine":90,"hash":"4e9cd45a9cd16e12279d2468a1b0d92d374058b49df406cd4a4a82d95990b410"},{"id":"RunAsyncCoreAsync","line":92,"endLine":120,"hash":"928c7cf73d5c1efc01b484836047d6bc2ef472643da08720039fa676162972f4"},{"id":"AcceptLoopAsync","line":122,"endLine":157,"hash":"21575797928d1a07014127eda1caa3dfedde63495ad0a1b4455b4e631907726d"},{"id":"HandleClientAsync","line":159,"endLine":203,"hash":"11db63e78893d406a97d8b40fa6400beb4a63e523d9b824a9b20ad289eff0de8"},{"id":"TryRespondFailureAsync","line":205,"endLine":221,"hash":"d34c9436b0b52e885c088d209f1438cc4bbb1eeb3301e4672fde68d1ea9a5c37"},{"id":"HandleRequestAsync","line":223,"endLine":279,"hash":"d5f3d7169bc8b47a2b5ef60bafdc3fef3d97883b349cec2034f7809dc6f7d6e5"},{"id":"GetDiagnosticsAsync","line":281,"endLine":323,"hash":"c1745fa89514bca6e57296ad7e8a084afb9bca8697bf124ba14bf5c6e844a6bb"},{"id":"EnsureProjectOpenAsync","line":325,"endLine":356,"hash":"38f4ad75dddd2c291e0a15d9fbc885df35e0a253bc114ada7427f2ec37822f99"},{"id":"FindOpenProject","line":366,"endLine":370,"hash":"c35cfaf707a8d8c005b7702dd3a84f8364a6a7fe66893113ad545e7f3645fe3a"},{"id":"BuildSolutionSnapshot","line":379,"endLine":403,"hash":"55eb7fb874f4173a2aefcce3983c8e7009bebb69baf1a9b1e929c699d30ca65b"},{"id":"IdleWatcherAsync","line":405,"endLine":422,"hash":"da7025771c2d1e0d28a2836e28d622cc6158ab7239c73bf5a203db92331b7498"},{"id":"GetIdleTimeout","line":424,"endLine":431,"hash":"d73be1868354130d0ab2b2ced7298d4f5d6e44802e460b551b506fec4ebd999a"}]}
 // clj-mutate-manifest-end
