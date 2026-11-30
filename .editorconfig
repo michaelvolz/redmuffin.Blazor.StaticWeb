@@ -54,6 +54,7 @@ dotnet_diagnostic.sa1117.severity = none # Parameters must be on separate lines
 dotnet_diagnostic.sa1127.severity = none # Generic type constraints must be on separate lines
 dotnet_diagnostic.sa1133.severity = none # Do not combine attributes
 dotnet_diagnostic.sa1134.severity = none # Attributes must be on separate lines
+dotnet_diagnostic.sa1143.severity = none # Conditional expressions must be formatted consistently; csharpier decides this layout
 dotnet_diagnostic.sa1200.severity = none # Using directives must be placed correctly
 dotnet_diagnostic.sa1202.severity = none # members must be ordered by access
 dotnet_diagnostic.sa1204.severity = none # Static members must appear before instance members
