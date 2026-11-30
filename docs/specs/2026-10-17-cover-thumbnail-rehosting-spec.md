@@ -1,7 +1,7 @@
 ---
 date: 2026-10-17
 version: 2.3.6
-last_updated: 2026-11-29
+last_updated: 2026-11-30
 purpose: >
   Governs the re-hosting of third-party Raindrop cover thumbnails in
   Cloudflare R2, with the full requirement history in order, the decided
@@ -23,6 +23,9 @@ canonical_for:
 ---
 
 # Cover thumbnail re-hosting in Cloudflare R2
+
+**Paused 2026-11-30.** The operator paused this task and every open decision
+in this spec. No thumbnail work starts until the operator resumes the task.
 
 This spec governs how Raindrop cover images are fetched once, stored in
 Cloudflare R2, and served as immutable cached URLs. It records every
