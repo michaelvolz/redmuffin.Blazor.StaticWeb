@@ -15,10 +15,10 @@ namespace redmuffin.Tools.ConfigureAwaitFixer;
 ///     named pipe, keeps the MSBuildWorkspace and its projects warm in memory
 ///     (the RAM cache), and exits after 15 minutes without a request
 ///     (<c>CONFIGUREAWAITFIXER_IDLE_SECONDS</c> overrides this for tests).
-///     All workspace mutations are serialized under one lock; analysis runs
-///     concurrently on immutable compilation snapshots. Every request re-reads
-///     the file from disk and re-checks it before writing, so the cache never
-///     applies a stale fix or clobbers a concurrent edit.
+///     Project loads are serialized under one lock; analysis runs concurrently
+///     on immutable solution snapshots. Every request re-reads the file from
+///     disk and re-checks it before writing, so the cache never applies a
+///     stale fix or clobbers a concurrent edit.
 /// </summary>
 public sealed class Daemon : IAsyncDisposable
 {
@@ -28,9 +28,6 @@ public sealed class Daemon : IAsyncDisposable
 
     private readonly MSBuildWorkspace _workspace = MSBuildWorkspace.Create();
     private readonly SemaphoreSlim _workspaceLock = new(1, 1);
-    private readonly Dictionary<string, string> _syncedTexts = new(
-        StringComparer.OrdinalIgnoreCase
-    );
     private readonly Dictionary<string, ProjectId> _projectIds = new(
         StringComparer.OrdinalIgnoreCase
     );
@@ -169,9 +166,10 @@ public sealed class Daemon : IAsyncDisposable
             cts.CancelAfter(RequestTimeout);
 
             var json = await Protocol.ReadAsync(client, cts.Token).ConfigureAwait(false);
-            var request =
-                JsonSerializer.Deserialize<Protocol.FixRequest>(json, Protocol.JsonOptions)
-                ?? throw new InvalidDataException("Malformed daemon request.");
+            var request = JsonSerializer.Deserialize<Protocol.FixRequest>(
+                json,
+                Protocol.JsonOptions
+            ) ?? throw new InvalidDataException("Malformed daemon request.");
 
             DaemonLog.Info($"Request: {request.File}");
             var response = await HandleRequestAsync(request.File, cts.Token).ConfigureAwait(false);
@@ -290,29 +288,21 @@ public sealed class Daemon : IAsyncDisposable
     {
         await _workspaceLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         ProjectId projectId;
+        Solution solution;
         try
         {
             projectId = await EnsureProjectOpenAsync(projectPath, cancellationToken)
                 .ConfigureAwait(false);
-            await SyncDocumentAsync(
-                    projectId,
-                    projectPath,
-                    filePath,
-                    originalText,
-                    cancellationToken
-                )
-                .ConfigureAwait(false);
+            solution = BuildSolutionSnapshot(projectId, filePath, originalText);
         }
         finally
         {
             _workspaceLock.Release();
         }
 
-        var project =
-            _workspace.CurrentSolution.GetProject(projectId)
+        var project = solution.GetProject(projectId)
             ?? throw new InvalidOperationException($"Workspace lost project {projectPath}.");
-        var compilation =
-            await project.GetCompilationAsync(cancellationToken).ConfigureAwait(false)
+        var compilation = await project.GetCompilationAsync(cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException($"Failed to get compilation for {projectPath}.");
 
         var diagnostics = await compilation
@@ -380,95 +370,37 @@ public sealed class Daemon : IAsyncDisposable
             && string.Equals(p.FilePath, projectPath, StringComparison.OrdinalIgnoreCase)
         );
 
-    private async Task SyncDocumentAsync(
+    /// <summary>
+    ///     Returns an immutable solution snapshot that carries the current file
+    ///     text. MSBuildWorkspace writes an explicit Compile item into the
+    ///     project file when a solution change adds a document, so a new file
+    ///     joins this snapshot and the workspace keeps its evaluated project
+    ///     untouched.
+    /// </summary>
+    private Solution BuildSolutionSnapshot(
         ProjectId projectId,
-        string projectPath,
         string filePath,
-        string originalText,
-        CancellationToken cancellationToken
+        string originalText
     )
     {
-        if (
-            _syncedTexts.TryGetValue(filePath, out var synced)
-            && string.Equals(synced, originalText, StringComparison.Ordinal)
-        )
-        {
-            return;
-        }
-
         var solution = _workspace.CurrentSolution;
-        var project =
-            solution.GetProject(projectId)
+        var project = solution.GetProject(projectId)
             ?? throw new InvalidOperationException($"Workspace lost project {projectId}.");
         var document = project.Documents.FirstOrDefault(d =>
             string.Equals(d.FilePath, filePath, StringComparison.OrdinalIgnoreCase)
         );
+        var text = SourceText.From(originalText, Encoding.UTF8);
 
-        var newSolution = document is not null
-            ? solution.WithDocumentText(document.Id, SourceText.From(originalText, Encoding.UTF8))
+        return document is not null
+            ? solution.WithDocumentText(document.Id, text)
             : solution.AddDocument(
                 DocumentInfo.Create(
                     DocumentId.CreateNewId(projectId),
                     Path.GetFileName(filePath),
                     filePath: filePath,
-                    loader: TextLoader.From(
-                        TextAndVersion.Create(
-                            SourceText.From(originalText, Encoding.UTF8),
-                            VersionStamp.Create()
-                        )
-                    )
+                    loader: TextLoader.From(TextAndVersion.Create(text, VersionStamp.Create()))
                 )
             );
-
-        if (_workspace.TryApplyChanges(newSolution))
-        {
-            _syncedTexts[filePath] = originalText;
-            return;
-        }
-
-        var reloadedText = await ReloadProjectAsync(
-                projectId,
-                projectPath,
-                filePath,
-                cancellationToken
-            )
-            .ConfigureAwait(false);
-        _syncedTexts[filePath] = reloadedText;
-    }
-
-    /// <summary>
-    ///     MSBuildWorkspace rejected the in-memory change (typically a
-    ///     brand-new file that is not yet part of the evaluated project).
-    ///     Reload the project from disk so the file is visible, and return
-    ///     the text the workspace actually holds.
-    /// </summary>
-    private async Task<string> ReloadProjectAsync(
-        ProjectId projectId,
-        string projectPath,
-        string filePath,
-        CancellationToken cancellationToken
-    )
-    {
-        DaemonLog.Info($"Workspace rejected sync for {filePath}; reloading {projectPath}");
-        _workspace.TryApplyChanges(_workspace.CurrentSolution.RemoveProject(projectId));
-        _projectIds.Remove(projectPath);
-
-        var reopened = await _workspace
-            .OpenProjectAsync(projectPath, cancellationToken: cancellationToken)
-            .ConfigureAwait(false);
-        var reopenedDocument = reopened.Documents.FirstOrDefault(d =>
-            string.Equals(d.FilePath, filePath, StringComparison.OrdinalIgnoreCase)
-        );
-        if (reopenedDocument is null)
-        {
-            throw new InvalidOperationException(
-                $"File {filePath} is not part of project {projectPath}; add it to the project before fixing."
-            );
-        }
-
-        return (
-            await reopenedDocument.GetTextAsync(cancellationToken).ConfigureAwait(false)
-        ).ToString();
     }
 
     private async Task IdleWatcherAsync(TimeSpan idleTimeout)

@@ -48,6 +48,35 @@ public sealed class DaemonTests
     }
 
     [Test]
+    public async Task should_leave_the_project_file_unchanged_for_a_new_file()
+    {
+        using var env = new TestEnv();
+        await CreateTestProjectAsync(env.ProjectDir).ConfigureAwait(false);
+        var first = await CreateFileWithBareAwaitAsync(env.ProjectDir, "First.cs")
+            .ConfigureAwait(false);
+
+        // Warm the daemon so the project is evaluated before the new file exists.
+        await Assert
+            .That((await RunFixClientAsync(first, env).ConfigureAwait(false)).ExitCode)
+            .IsEqualTo(0);
+
+        var projectFile = Path.Combine(env.ProjectDir, "TestProject.csproj");
+        var originalProjectText = await File.ReadAllTextAsync(projectFile).ConfigureAwait(false);
+        var created = await CreateFileWithBareAwaitAsync(env.ProjectDir, "Created.cs")
+            .ConfigureAwait(false);
+
+        var (exitCode, _) = await RunFixClientAsync(created, env).ConfigureAwait(false);
+
+        await Assert.That(exitCode).IsEqualTo(0);
+        await Assert
+            .That(await File.ReadAllTextAsync(projectFile).ConfigureAwait(false))
+            .IsEqualTo(originalProjectText);
+        await Assert
+            .That(await File.ReadAllTextAsync(created).ConfigureAwait(false))
+            .Contains(".ConfigureAwait(false)");
+    }
+
+    [Test]
     public async Task should_reuse_referenced_project_already_in_workspace()
     {
         using var env = new TestEnv();
@@ -285,18 +314,17 @@ public sealed class DaemonTests
         return path;
     }
 
-    private static string BareAwaitClass(string className) =>
-        $$"""
-            using System.Threading.Tasks;
+    private static string BareAwaitClass(string className) => $$"""
+        using System.Threading.Tasks;
 
-            public class {{className}}
+        public class {{className}}
+        {
+            public async Task DoAsync()
             {
-                public async Task DoAsync()
-                {
-                    await Task.CompletedTask;
-                }
+                await Task.CompletedTask;
             }
-            """;
+        }
+        """;
 
     private static async Task CreateTestProjectAsync(string dir, string? projectReference = null)
     {
