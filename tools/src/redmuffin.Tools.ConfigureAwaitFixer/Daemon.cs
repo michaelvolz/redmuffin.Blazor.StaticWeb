@@ -493,12 +493,11 @@ public sealed class Daemon : IAsyncDisposable
     private static TimeSpan GetIdleTimeout()
     {
         var raw = Environment.GetEnvironmentVariable("CONFIGUREAWAITFIXER_IDLE_SECONDS");
-        if (
+        return
             int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out var seconds)
             && seconds > 0
-        )
-            return TimeSpan.FromSeconds(seconds);
-        return TimeSpan.FromMinutes(15);
+            ? TimeSpan.FromSeconds(seconds)
+            : TimeSpan.FromMinutes(15);
     }
 }
 

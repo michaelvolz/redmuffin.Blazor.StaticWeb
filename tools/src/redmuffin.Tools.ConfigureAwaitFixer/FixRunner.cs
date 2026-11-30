@@ -15,7 +15,11 @@ public static class FixRunner
     ///     locations reported by <paramref name="diagnostics"/> (which must all
     ///     belong to the same file). Returns null text when nothing was fixed.
     /// </summary>
-    public static FixOutcome ApplyFixes(IEnumerable<Diagnostic> diagnostics, string filePath, string originalText)
+    public static FixOutcome ApplyFixes(
+        IEnumerable<Diagnostic> diagnostics,
+        string filePath,
+        string originalText
+    )
     {
         var root = CSharpSyntaxTree.ParseText(originalText, path: filePath).GetRoot();
         var newRoot = root;
@@ -24,7 +28,8 @@ public static class FixRunner
         foreach (var diagnostic in diagnostics.OrderByDescending(d => d.Location.SourceSpan.Start))
         {
             var found = root.FindNode(diagnostic.Location.SourceSpan);
-            var awaitExpr = found.AncestorsAndSelf()
+            var awaitExpr = found
+                .AncestorsAndSelf()
                 .OfType<AwaitExpressionSyntax>()
                 .FirstOrDefault();
 
@@ -32,7 +37,10 @@ public static class FixRunner
                 continue;
 
             var nodeInNewRoot = newRoot.FindNode(awaitExpr.Span);
-            newRoot = newRoot.ReplaceNode(nodeInNewRoot, SyntaxFixer.AddConfigureAwait((AwaitExpressionSyntax)nodeInNewRoot));
+            newRoot = newRoot.ReplaceNode(
+                nodeInNewRoot,
+                SyntaxFixer.AddConfigureAwait((AwaitExpressionSyntax)nodeInNewRoot)
+            );
             fixedAwaits++;
         }
 
@@ -40,13 +48,13 @@ public static class FixRunner
             return new FixOutcome(null, 0, null);
 
         var newText = newRoot.GetText().ToString();
-        var parseError = CSharpSyntaxTree.ParseText(newText, path: filePath)
+        var parseError = CSharpSyntaxTree
+            .ParseText(newText, path: filePath)
             .GetDiagnostics()
             .FirstOrDefault(d => d.Severity == DiagnosticSeverity.Error);
-        if (parseError is not null)
-            return new FixOutcome(null, fixedAwaits, $"{parseError.Id} {parseError.GetMessage()}");
-
-        return new FixOutcome(newText, fixedAwaits, null);
+        return parseError is not null
+            ? new FixOutcome(null, fixedAwaits, $"{parseError.Id} {parseError.GetMessage()}")
+            : new FixOutcome(newText, fixedAwaits, null);
     }
 
     /// <summary>
