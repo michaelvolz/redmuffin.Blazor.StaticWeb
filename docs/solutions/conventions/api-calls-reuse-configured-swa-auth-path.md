@@ -1,6 +1,7 @@
 ---
 title: API calls reuse the configured SWA auth path
 date: 2026-10-17
+last_updated: 2026-10-18
 category: conventions
 module: azure-functions
 problem_type: best_practice
@@ -29,7 +30,9 @@ The 2026-10-17 fetch-probe work needed one more Function endpoint
 (`CoverFetchProbe`) reachable from the site. The first suggested activation
 flow told the maintainer to copy the function key out of the Azure portal and
 append it as a `?code=` query parameter. That suggestion violated the site's
-working security design, and the correction produced this rule.
+working security design, and the correction produced this rule. The probe
+endpoint was removed on 2026-10-18 once its experiment produced a verdict, so
+this example is history rather than a live surface.
 
 Every HttpTrigger in the Api project carries `AuthorizationLevel.Function`.
 The calls still work with no key in the client because of how Azure Static
