@@ -1,0 +1,1616 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Cover thumbnail route</title>
+        <script>
+            document.documentElement.classList.add("js");
+        </script>
+        <style>
+            :root {
+                --ink: #1c140f;
+                --ink-soft: #4a3d33;
+                --paper: #f3eadc;
+                --paper-2: #e7dccb;
+                --cloth: #1a120e;
+                --cloth-2: #2a1d16;
+                --origin: #9d3418;
+                --origin-bg: #f6d7cb;
+                --cached: #1b5c3e;
+                --cached-bg: #d7eee3;
+                --rain: #1e3658;
+                --rain-bg: #d5e2f2;
+                --guard: #8a5a12;
+                --guard-bg: #f3e2c4;
+                --memory: #4d4458;
+                --memory-bg: #e4deea;
+                --line: rgba(28, 20, 15, 0.16);
+                --serif:
+                    "Iowan Old Style", Palatino, "Palatino Linotype",
+                    "Book Antiqua", Georgia, serif;
+                --sans: "Segoe UI", Candara, system-ui, sans-serif;
+                --mono:
+                    "Cascadia Mono", "Cascadia Code", Consolas, ui-monospace,
+                    monospace;
+            }
+
+            * {
+                box-sizing: border-box;
+            }
+            html {
+                scroll-behavior: smooth;
+            }
+            body {
+                margin: 0;
+                color: var(--ink);
+                background:
+                    radial-gradient(
+                        900px 420px at 0% 0%,
+                        #f8f3ea 0%,
+                        transparent 55%
+                    ),
+                    radial-gradient(
+                        700px 500px at 100% 8%,
+                        #e7d3b8 0%,
+                        transparent 46%
+                    ),
+                    var(--paper);
+                font-family: var(--sans);
+                font-size: 1.05rem;
+                line-height: 1.5;
+            }
+            body.js {
+                scroll-behavior: smooth;
+            }
+            @media (prefers-reduced-motion: reduce) {
+                html {
+                    scroll-behavior: auto;
+                }
+                * {
+                    transition: none !important;
+                }
+            }
+
+            a {
+                color: var(--rain);
+            }
+            a:hover {
+                color: var(--origin);
+            }
+            :focus-visible {
+                outline: 3px solid var(--ink);
+                outline-offset: 3px;
+            }
+
+            .cloth {
+                background: linear-gradient(
+                    180deg,
+                    var(--cloth) 0%,
+                    var(--cloth-2) 100%
+                );
+                color: #f6efe4;
+                display: flex;
+                justify-content: space-between;
+                gap: 1rem;
+                align-items: baseline;
+                padding: 0.85rem 6vw;
+                position: sticky;
+                top: 0;
+                z-index: 5;
+            }
+            .cloth strong {
+                font-family: var(--serif);
+                font-weight: 600;
+                letter-spacing: 0.01em;
+            }
+            .cloth span {
+                color: #d9cbb8;
+                font-size: 0.92rem;
+            }
+            .cloth nav {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 0.85rem;
+            }
+            .cloth a {
+                color: #f6efe4;
+                text-decoration: none;
+                border-bottom: 1px solid transparent;
+            }
+            .cloth a:hover {
+                border-bottom-color: #e7b089;
+            }
+
+            .wrap {
+                width: min(1120px, calc(100% - 8vw));
+                margin: 0 auto;
+            }
+            section {
+                padding: 4.5rem 0 1rem;
+            }
+            h1,
+            h2,
+            h3 {
+                font-family: var(--serif);
+                font-weight: 600;
+                line-height: 1.05;
+            }
+            h1 {
+                font-size: clamp(3.1rem, 8vw, 6.4rem);
+                margin: 0.2rem 0 1rem;
+                letter-spacing: -0.03em;
+            }
+            h2 {
+                font-size: clamp(2rem, 4vw, 3rem);
+                margin: 0 0 0.8rem;
+            }
+            h3 {
+                font-size: 1.35rem;
+                margin: 0 0 0.35rem;
+            }
+            p {
+                margin: 0.4rem 0 0.8rem;
+            }
+            .kicker {
+                font-family: var(--mono);
+                font-size: 0.78rem;
+                letter-spacing: 0.16em;
+                text-transform: uppercase;
+                color: var(--origin);
+                margin: 0;
+            }
+            .lede {
+                font-size: 1.28rem;
+                max-width: 40rem;
+                color: var(--ink-soft);
+            }
+
+            .hero {
+                padding-top: 3.2rem;
+            }
+            .status {
+                display: inline-block;
+                border: 1px solid var(--ink);
+                border-radius: 999px;
+                padding: 0.25rem 0.75rem;
+                font-size: 0.92rem;
+                margin-bottom: 1rem;
+            }
+
+            .split {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 1.25rem;
+                margin: 2rem 0 0;
+            }
+            .half {
+                background: #fffaf3;
+                border: 1px solid var(--line);
+                box-shadow: 0 18px 40px rgba(48, 28, 12, 0.08);
+                padding: 0.8rem;
+            }
+            .art {
+                height: 240px;
+                position: relative;
+                overflow: hidden;
+            }
+            .art-hot {
+                background:
+                    radial-gradient(
+                        circle at 30% 40%,
+                        #f2c14e 0 18%,
+                        transparent 19%
+                    ),
+                    radial-gradient(
+                        circle at 70% 60%,
+                        #f0763a 0 28%,
+                        transparent 29%
+                    ),
+                    linear-gradient(145deg, #2a1a14, #6b2a1c 55%, #c4552a);
+            }
+            .art-hot::after {
+                content: "403";
+                position: absolute;
+                right: 12px;
+                top: 12px;
+                border: 2px solid #fff6ee;
+                color: #fff6ee;
+                font-family: var(--mono);
+                letter-spacing: 0.14em;
+                padding: 0.35rem 0.45rem;
+                transform: rotate(8deg);
+            }
+            .art-cool {
+                background:
+                    radial-gradient(
+                        circle at 30% 40%,
+                        #f2c14e 0 18%,
+                        transparent 19%
+                    ),
+                    radial-gradient(
+                        circle at 70% 60%,
+                        #7dba8a 0 28%,
+                        transparent 29%
+                    ),
+                    linear-gradient(145deg, #14241c, #1e5c40 58%, #d7c4a1);
+            }
+            .art-cool::after {
+                content: "1 year";
+                position: absolute;
+                left: 12px;
+                bottom: 12px;
+                background: #f6efe4;
+                color: var(--cached);
+                font-family: var(--mono);
+                font-size: 0.78rem;
+                letter-spacing: 0.12em;
+                text-transform: uppercase;
+                padding: 0.3rem 0.45rem;
+            }
+            figcaption {
+                padding: 0.85rem 0.35rem 0.4rem;
+            }
+            figcaption strong {
+                display: block;
+                font-family: var(--serif);
+                font-size: 1.6rem;
+            }
+            figcaption span {
+                color: var(--ink-soft);
+            }
+
+            .tickets {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 1rem;
+                margin-top: 1.5rem;
+            }
+            .ticket {
+                display: flex;
+                justify-content: space-between;
+                gap: 1rem;
+                padding: 1rem 1.1rem;
+                background: #fffaf3;
+                border-left: 8px solid var(--origin);
+            }
+            .ticket.ok {
+                border-left-color: var(--cached);
+            }
+            .ticket b {
+                font-family: var(--mono);
+                font-size: 1.4rem;
+            }
+
+            .bench {
+                background: var(--cloth);
+                color: #f6efe4;
+                margin-top: 3rem;
+                padding: 3rem 0 3.5rem;
+            }
+            .bench .kicker {
+                color: #e7b089;
+            }
+            .bench h2 {
+                color: #f6efe4;
+            }
+            .bench .intro {
+                max-width: 40rem;
+                color: #e4d5c4;
+            }
+
+            .switch {
+                display: flex;
+                gap: 0.5rem;
+                margin: 1.4rem 0;
+                background: #120d0b;
+                padding: 0.35rem;
+                width: fit-content;
+                border-radius: 999px;
+            }
+            .switch button,
+            .stories button {
+                font: inherit;
+                cursor: pointer;
+                border: 0;
+                color: inherit;
+            }
+            .switch button {
+                background: transparent;
+                color: #d9cbb8;
+                border-radius: 999px;
+                padding: 0.55rem 1rem;
+            }
+            .switch button[aria-pressed="true"] {
+                background: #f3eadc;
+                color: var(--ink);
+            }
+
+            .stage {
+                display: grid;
+                grid-template-columns: 280px 1fr;
+                gap: 1.25rem;
+                align-items: start;
+            }
+            .frame {
+                background: #f3eadc;
+                color: var(--ink);
+                padding: 0.75rem;
+            }
+            .mat {
+                background: #fffaf3;
+                padding: 0.6rem;
+            }
+            .print {
+                height: 210px;
+                position: relative;
+            }
+            .print.clean {
+                background:
+                    radial-gradient(
+                        circle at 32% 42%,
+                        #f2c14e 0 16%,
+                        transparent 17%
+                    ),
+                    radial-gradient(
+                        circle at 68% 58%,
+                        #8fbf98 0 26%,
+                        transparent 27%
+                    ),
+                    linear-gradient(160deg, #173528, #2f6a4a 60%, #e6d3b0);
+            }
+            .print.refused {
+                background:
+                    radial-gradient(
+                        circle at 32% 42%,
+                        #f2c14e 0 16%,
+                        transparent 17%
+                    ),
+                    radial-gradient(
+                        circle at 68% 58%,
+                        #e07a45 0 26%,
+                        transparent 27%
+                    ),
+                    linear-gradient(160deg, #2a1814, #8a3b24 60%, #e6c2a8);
+            }
+            .print.hold {
+                background: repeating-linear-gradient(
+                    45deg,
+                    #d9d1c3 0 10px,
+                    #eee6da 10px 20px
+                );
+            }
+            .sticker {
+                position: absolute;
+                right: 10px;
+                top: 10px;
+                border: 2px solid #1c140f;
+                background: #f6efe4;
+                font-family: var(--mono);
+                font-size: 0.75rem;
+                letter-spacing: 0.12em;
+                text-transform: uppercase;
+                padding: 0.28rem 0.4rem;
+            }
+            .plate {
+                margin: 0.8rem 0.2rem 0.3rem;
+            }
+            .plate div {
+                margin-bottom: 0.55rem;
+            }
+            .plate dt {
+                font-family: var(--mono);
+                font-size: 0.72rem;
+                letter-spacing: 0.14em;
+                text-transform: uppercase;
+                color: var(--ink-soft);
+            }
+            .plate dd {
+                margin: 0.15rem 0 0;
+                font-family: var(--serif);
+                font-size: 1.35rem;
+            }
+            .only-memory,
+            .only-r2 {
+                display: none;
+                color: var(--ink-soft);
+                font-size: 0.95rem;
+            }
+            body[data-store="memory"] .only-memory {
+                display: block;
+            }
+            body[data-store="r2"] .only-r2 {
+                display: block;
+            }
+
+            .stories {
+                display: grid;
+                gap: 0.55rem;
+            }
+            .stories button {
+                text-align: left;
+                background: #2a1d16;
+                color: #f6efe4;
+                padding: 0.75rem 0.9rem;
+                border: 1px solid transparent;
+            }
+            .stories button[aria-pressed="true"] {
+                background: #f3eadc;
+                color: var(--ink);
+                border-color: #e7b089;
+            }
+            .stories button strong {
+                display: block;
+                font-family: var(--serif);
+                font-size: 1.15rem;
+            }
+            .stories button span {
+                color: inherit;
+                opacity: 0.8;
+            }
+
+            .detail {
+                margin-top: 1rem;
+            }
+            .js .detail article {
+                display: none;
+            }
+            .js body[data-story="tagged"] .detail article[data-story="tagged"],
+            .js body[data-story="stored"] .detail article[data-story="stored"],
+            .js body[data-story="fresh"] .detail article[data-story="fresh"],
+            .js body[data-story="tomb"] .detail article[data-story="tomb"],
+            .js body[data-story="denied"] .detail article[data-story="denied"] {
+                display: block;
+            }
+            .detail article {
+                background: #2a1d16;
+                padding: 1rem 1.1rem 0.4rem;
+                border-top: 4px solid #e7b089;
+            }
+            .detail ol {
+                margin: 0.4rem 0 1rem;
+                padding-left: 1.2rem;
+            }
+            .detail li {
+                margin: 0.25rem 0;
+            }
+
+            .rail {
+                list-style: none;
+                margin: 1.5rem 0 0;
+                padding: 0;
+            }
+            .rail li {
+                display: grid;
+                grid-template-columns: 4.5rem 1fr;
+                gap: 1rem;
+                position: relative;
+                padding-bottom: 1.3rem;
+            }
+            .rail li::before {
+                content: "";
+                position: absolute;
+                left: 1.35rem;
+                top: 2.2rem;
+                bottom: 0;
+                width: 2px;
+                background: var(--ink);
+                opacity: 0.2;
+            }
+            .rail li:last-child::before {
+                display: none;
+            }
+            .num {
+                width: 2.7rem;
+                height: 2.7rem;
+                border-radius: 50%;
+                display: grid;
+                place-items: center;
+                background: var(--ink);
+                color: var(--paper);
+                font-family: var(--mono);
+                font-size: 0.85rem;
+            }
+            .stop {
+                background: #fffaf3;
+                border: 1px solid var(--line);
+                padding: 0.9rem 1rem 0.4rem;
+            }
+            .stop .tag {
+                display: inline-block;
+                font-family: var(--mono);
+                font-size: 0.72rem;
+                letter-spacing: 0.12em;
+                text-transform: uppercase;
+                padding: 0.15rem 0.4rem;
+                margin-bottom: 0.35rem;
+            }
+            .tag.rain {
+                background: var(--rain-bg);
+                color: var(--rain);
+            }
+            .tag.mem {
+                background: var(--memory-bg);
+                color: var(--memory);
+            }
+            .tag.ok {
+                background: var(--cached-bg);
+                color: var(--cached);
+            }
+            .tag.warn {
+                background: var(--origin-bg);
+                color: var(--origin);
+            }
+            .tag.guard {
+                background: var(--guard-bg);
+                color: var(--guard);
+            }
+
+            .formula {
+                font-family: var(--mono);
+                background: var(--ink);
+                color: #f6efe4;
+                padding: 1rem 1.1rem;
+                margin: 1rem 0;
+            }
+            .formula div {
+                margin: 0.25rem 0;
+            }
+            .formula em {
+                color: #e7b089;
+                font-style: normal;
+            }
+
+            .curves {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 1rem;
+            }
+            .curve {
+                background: #fffaf3;
+                border: 1px solid var(--line);
+                padding: 1rem;
+            }
+            .dots {
+                display: flex;
+                align-items: center;
+                gap: 0.35rem;
+                flex-wrap: wrap;
+                margin: 0.6rem 0;
+            }
+            .dot {
+                width: 0.85rem;
+                height: 0.85rem;
+                border-radius: 50%;
+                background: var(--origin);
+            }
+            .dots span {
+                font-family: var(--mono);
+                font-size: 0.78rem;
+                color: var(--ink-soft);
+            }
+            .end {
+                background: var(--ink);
+                color: var(--paper);
+                border-radius: 999px;
+                padding: 0.15rem 0.5rem;
+                font-family: var(--mono);
+                font-size: 0.75rem;
+            }
+
+            .lock {
+                display: grid;
+                grid-template-columns: 180px 1fr;
+                gap: 1.5rem;
+                align-items: center;
+                background: #fffaf3;
+                border: 1px solid var(--line);
+                padding: 1.2rem;
+                margin-top: 1rem;
+            }
+            .pct {
+                font-family: var(--serif);
+                font-size: 5.5rem;
+                line-height: 0.85;
+                color: var(--guard);
+                margin: 0;
+            }
+            .bar {
+                height: 1.1rem;
+                background: #efe4d4;
+                border: 1px solid var(--ink);
+                margin: 0.6rem 0 0.8rem;
+                position: relative;
+            }
+            .bar i {
+                display: block;
+                height: 100%;
+                width: 70%;
+                background: linear-gradient(
+                    90deg,
+                    var(--cached),
+                    #c48a1a 80%,
+                    var(--origin)
+                );
+                font-style: normal;
+            }
+            .bar::after {
+                content: "";
+                position: absolute;
+                left: 70%;
+                top: -6px;
+                bottom: -6px;
+                width: 2px;
+                background: var(--ink);
+            }
+            .zeros {
+                display: flex;
+                gap: 0.5rem;
+                flex-wrap: wrap;
+            }
+            .zeros span {
+                border: 1px dashed var(--guard);
+                padding: 0.2rem 0.45rem;
+                font-family: var(--mono);
+                font-size: 0.82rem;
+            }
+
+            .drawers {
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 0.8rem;
+                margin-top: 1rem;
+            }
+            .drawer {
+                background: #fffaf3;
+                min-height: 220px;
+                padding: 1rem;
+                border-top: 10px solid var(--ink);
+                box-shadow: inset 0 -18px 0 #e7dccb;
+            }
+            .drawer.open {
+                border-top-color: var(--guard);
+            }
+            .drawer.empty {
+                border-top-color: var(--origin);
+                opacity: 0.92;
+            }
+            .drawer h3 {
+                font-size: 1.5rem;
+            }
+
+            .life {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 1rem;
+            }
+            .life article {
+                padding: 1rem;
+                background: #fffaf3;
+                border-bottom: 6px solid var(--cached);
+            }
+            .life article.short {
+                border-bottom-color: var(--origin);
+            }
+            .life strong {
+                font-family: var(--serif);
+                font-size: 2rem;
+                display: block;
+            }
+
+            .order {
+                display: grid;
+                grid-template-columns: repeat(7, 1fr);
+                gap: 0.45rem;
+                margin-top: 1rem;
+            }
+            .order article {
+                background: #fffaf3;
+                min-height: 180px;
+                padding: 0.7rem;
+                border-top: 4px solid var(--ink);
+            }
+            .order .n {
+                font-family: var(--mono);
+                color: var(--origin);
+            }
+
+            .refuse {
+                columns: 2;
+                gap: 2rem;
+            }
+            .refuse li {
+                break-inside: avoid;
+                margin: 0.4rem 0;
+            }
+
+            footer {
+                margin-top: 4rem;
+                padding: 1.5rem 6vw 2.5rem;
+                background: var(--cloth);
+                color: #e4d5c4;
+            }
+            footer a {
+                color: #f6efe4;
+            }
+
+            @media (max-width: 860px) {
+                .split,
+                .tickets,
+                .stage,
+                .curves,
+                .lock,
+                .drawers,
+                .life {
+                    grid-template-columns: 1fr;
+                }
+                .order {
+                    grid-template-columns: 1fr 1fr;
+                }
+                .refuse {
+                    columns: 1;
+                }
+                .cloth {
+                    position: static;
+                    flex-direction: column;
+                }
+                .pct {
+                    font-size: 4rem;
+                }
+            }
+        </style>
+    </head>
+    <body data-store="memory" data-story="tagged">
+        <header class="cloth">
+            <strong>Cover route</strong>
+            <nav aria-label="Sections">
+                <a href="#picture">Picture</a>
+                <a href="#bench">Bench</a>
+                <a href="#walk">Walk</a>
+                <a href="#failures">Failures</a>
+                <a href="#lock">Lock</a>
+                <a href="#keys">Keys</a>
+                <a href="#later">Later</a>
+            </nav>
+            <span>Spec 2.3.6</span>
+        </header>
+
+        <main>
+            <section class="hero wrap" id="picture">
+                <p class="kicker">Raindrop cover thumbnails</p>
+                <p class="status">
+                    Decided design. Production still returns each original
+                    Cover.
+                </p>
+                <h1>One picture, two addresses.</h1>
+                <p class="lede">
+                    A visitor image often cannot load an X cover. The Azure
+                    Function can. The Function fetches that cover once and
+                    stores the bytes in Cloudflare R2.
+                </p>
+                <p class="lede">
+                    Later visits paint the stored URL. Raindrop keeps the
+                    original cover URL.
+                </p>
+
+                <div class="split">
+                    <figure class="half">
+                        <div
+                            class="art art-hot"
+                            role="img"
+                            aria-label="A warm abstract cover marked 403"
+                        ></div>
+                        <figcaption>
+                            <strong>Cover</strong>
+                            <span
+                                >Raindrop stores this URL. The visitor image
+                                often receives 403. The list response always
+                                keeps this field.</span
+                            >
+                        </figcaption>
+                    </figure>
+                    <figure class="half">
+                        <div
+                            class="art art-cool"
+                            role="img"
+                            aria-label="The same abstract cover marked as cached for one year"
+                        ></div>
+                        <figcaption>
+                            <strong>CachedThumbUrl</strong>
+                            <span
+                                >The list adds this field. The bytes sit at a
+                                stable R2 address. The browser may cache that
+                                image for one year.</span
+                            >
+                        </figcaption>
+                    </figure>
+                </div>
+
+                <div class="tickets">
+                    <article class="ticket">
+                        <div>
+                            <b>403</b>
+                            <p>
+                                A visitor <code>img</code> asked an X cover and
+                                was refused.
+                            </p>
+                        </div>
+                    </article>
+                    <article class="ticket ok">
+                        <div>
+                            <b>200</b>
+                            <p>
+                                The Functions host fetched that same kind of
+                                cover and read the body.
+                            </p>
+                        </div>
+                    </article>
+                </div>
+            </section>
+
+            <section class="bench" id="bench">
+                <div class="wrap">
+                    <p class="kicker">Try the switch</p>
+                    <h2>Two stores. One list.</h2>
+                    <p class="intro">
+                        Memory is the store for today, for local runs, and for
+                        CI. R2 turns on only when Azure holds
+                        <code>ThumbnailStore=R2</code> and every R2 setting.
+                    </p>
+
+                    <div
+                        class="switch"
+                        role="group"
+                        aria-label="Thumbnail store"
+                    >
+                        <button
+                            type="button"
+                            data-store="memory"
+                            aria-pressed="true"
+                        >
+                            Memory
+                        </button>
+                        <button
+                            type="button"
+                            data-store="r2"
+                            aria-pressed="false"
+                        >
+                            R2
+                        </button>
+                    </div>
+
+                    <div class="stage">
+                        <figure class="frame">
+                            <div class="mat">
+                                <div class="print refused" id="print">
+                                    <span class="sticker" id="sticker"
+                                        >As today</span
+                                    >
+                                </div>
+                            </div>
+                            <dl class="plate">
+                                <div>
+                                    <dt>Browser loads</dt>
+                                    <dd id="loads">Cover</dd>
+                                </div>
+                                <div>
+                                    <dt>The Function calls</dt>
+                                    <dd id="calls">
+                                        No Cloudflare. No Raindrop tag.
+                                    </dd>
+                                </div>
+                            </dl>
+                            <p class="only-memory" id="today-line">
+                                The enricher stays off. The list still returns.
+                            </p>
+                            <p class="only-r2">
+                                The enricher is wired. Pick a cover state.
+                            </p>
+                        </figure>
+
+                        <div>
+                            <div
+                                class="stories"
+                                role="group"
+                                aria-label="Cover state"
+                            >
+                                <button
+                                    type="button"
+                                    data-story="tagged"
+                                    aria-pressed="true"
+                                    data-loads="CachedThumbUrl"
+                                    data-calls="No R2 call. No origin call. No guard call."
+                                    data-sticker="Cached"
+                                    data-print="clean"
+                                >
+                                    <strong>Already tagged</strong>
+                                    <span>Raindrop has thumbnail-cached.</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    data-story="stored"
+                                    aria-pressed="false"
+                                    data-loads="CachedThumbUrl"
+                                    data-calls="Guard, then one exists-check, then the tag. No origin."
+                                    data-sticker="In the bucket"
+                                    data-print="clean"
+                                >
+                                    <strong>Already stored</strong>
+                                    <span
+                                        >The object exists. The tag was
+                                        missed.</span
+                                    >
+                                </button>
+                                <button
+                                    type="button"
+                                    data-story="fresh"
+                                    aria-pressed="false"
+                                    data-loads="CachedThumbUrl"
+                                    data-calls="Guard, origin once, upload, then the tag."
+                                    data-sticker="Fetched once"
+                                    data-print="clean"
+                                >
+                                    <strong>First sight</strong>
+                                    <span
+                                        >No tag, no tombstone, no object.</span
+                                    >
+                                </button>
+                                <button
+                                    type="button"
+                                    data-story="tomb"
+                                    aria-pressed="false"
+                                    data-loads="Image Placeholder"
+                                    data-calls="Guard, then one tombstone read. No origin."
+                                    data-sticker="Tombstone"
+                                    data-print="hold"
+                                >
+                                    <strong>Given up</strong>
+                                    <span
+                                        >An active tombstone blocks the
+                                        origin.</span
+                                    >
+                                </button>
+                                <button
+                                    type="button"
+                                    data-story="denied"
+                                    aria-pressed="false"
+                                    data-loads="Cover"
+                                    data-calls="Guard refuses. No object. No tombstone. No tag."
+                                    data-sticker="Next cycle"
+                                    data-print="refused"
+                                >
+                                    <strong>Guard closed</strong>
+                                    <span
+                                        >The free-tier line is too close.</span
+                                    >
+                                </button>
+                            </div>
+                            <div class="detail">
+                                <article data-story="tagged">
+                                    <h3>The fast path spends nothing.</h3>
+                                    <ol>
+                                        <li>
+                                            The list item already carries
+                                            <code>thumbnail-cached</code>.
+                                        </li>
+                                        <li>
+                                            The Function hashes the original
+                                            cover URL.
+                                        </li>
+                                        <li>
+                                            The Function builds
+                                            <code>covers/&lt;hash&gt;</code>.
+                                        </li>
+                                        <li>
+                                            The response gains
+                                            <code>CachedThumbUrl</code>.
+                                            <code>Cover</code> stays as Raindrop
+                                            sent <code>Cover</code>.
+                                        </li>
+                                        <li>
+                                            A fresh Function instance can still
+                                            answer. The tag travels with the
+                                            Raindrop item.
+                                        </li>
+                                    </ol>
+                                </article>
+                                <article data-story="stored">
+                                    <h3>
+                                        A missed tag heals on the next list.
+                                    </h3>
+                                    <ol>
+                                        <li>
+                                            The item has no tag, so the guard
+                                            runs.
+                                        </li>
+                                        <li>
+                                            One marker check looks at that hash
+                                            only. The check never scans the
+                                            bucket.
+                                        </li>
+                                        <li>
+                                            The object is already there, so the
+                                            Function writes the tag and fills
+                                            <code>CachedThumbUrl</code>.
+                                        </li>
+                                        <li>The origin stays quiet.</li>
+                                    </ol>
+                                </article>
+                                <article data-story="fresh">
+                                    <h3>A new cover is fetched once.</h3>
+                                    <ol>
+                                        <li>The guard must allow the work.</li>
+                                        <li>
+                                            The Function fetches the origin,
+                                            with 4 to 6 fetches at once, under a
+                                            per-hash lock.
+                                        </li>
+                                        <li>
+                                            The upload lands first, with a
+                                            one-year immutable cache header.
+                                        </li>
+                                        <li>
+                                            The tag is written after the upload.
+                                            A failed tag leaves the item
+                                            untagged.
+                                        </li>
+                                        <li>
+                                            The next request finds the object
+                                            and writes the tag. The tag never
+                                            claims a missing object.
+                                        </li>
+                                    </ol>
+                                </article>
+                                <article data-story="tomb">
+                                    <h3>A tombstone is the failure ledger.</h3>
+                                    <ol>
+                                        <li>
+                                            The marker check finds
+                                            <code
+                                                >negative/&lt;hash&gt;.json</code
+                                            >.
+                                        </li>
+                                        <li>
+                                            An active tombstone answers with the
+                                            Image Placeholder.
+                                        </li>
+                                        <li>
+                                            The origin receives no request for
+                                            that cover.
+                                        </li>
+                                        <li>
+                                            A due tombstone walks the retry
+                                            curve again.
+                                        </li>
+                                        <li>
+                                            The Debug reset deletes the prefix.
+                                            The next visit starts at attempt
+                                            one.
+                                        </li>
+                                    </ol>
+                                </article>
+                                <article data-story="denied">
+                                    <h3>A refusal leaves no mark.</h3>
+                                    <ol>
+                                        <li>
+                                            Projected use would pass 70 percent
+                                            of a free-tier limit.
+                                        </li>
+                                        <li>
+                                            The Function writes no object, no
+                                            tombstone, and no tag.
+                                        </li>
+                                        <li>
+                                            The visitor still receives
+                                            <code>Cover</code>.
+                                        </li>
+                                        <li>
+                                            The pending count stays above zero,
+                                            so the browser cache keeps the list
+                                            for ten minutes.
+                                        </li>
+                                        <li>
+                                            The next billing cycle processes the
+                                            item with no repair step.
+                                        </li>
+                                    </ol>
+                                </article>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="wrap" id="walk">
+                <p class="kicker">01 · The walk</p>
+                <h2>A list request, stop by stop.</h2>
+                <p>
+                    The page calls a relative <code>/api</code> path. The Static
+                    Web App proxy adds the Function key. The browser never sees
+                    a key.
+                </p>
+                <ol class="rail">
+                    <li>
+                        <span class="num">1</span>
+                        <article class="stop">
+                            <span class="tag warn">Browser</span>
+                            <h3>Raindrop Items Cache answers first.</h3>
+                            <p>
+                                Version <code>2.0</code> drops an older entry.
+                                The entry lives ten minutes while any item lacks
+                                a cached thumbnail. The entry lives four weeks
+                                when the pending count is zero.
+                            </p>
+                            <p>
+                                <code>localhost:5233</code> selects Synthetic
+                                data and does not call the API.
+                                <code>localhost:4280</code> and production use
+                                the real HTTP path.
+                            </p>
+                        </article>
+                    </li>
+                    <li>
+                        <span class="num">2</span>
+                        <article class="stop">
+                            <span class="tag rain">Proxy</span>
+                            <h3>Two list Functions own the flow.</h3>
+                            <p>
+                                <code>RaindropListVideos</code> and
+                                <code>RaindropListArticles</code> stay the only
+                                list doors. A pass stays inside an 8 second
+                                enricher budget. The proxy allows 45 seconds for
+                                the whole request.
+                            </p>
+                        </article>
+                    </li>
+                    <li>
+                        <span class="num">3</span>
+                        <article class="stop">
+                            <span class="tag mem">Settings</span>
+                            <h3>Environment variables choose the store.</h3>
+                            <p>
+                                <code>ThumbnailStore</code> is
+                                <code>Memory</code> or <code>R2</code>. An
+                                absent value means Memory. A missing thumbnail
+                                setting does not throw.
+                                <code>RainDropTestToken</code> stays required.
+                            </p>
+                        </article>
+                    </li>
+                    <li>
+                        <span class="num">4</span>
+                        <article class="stop">
+                            <span class="tag rain">Raindrop</span>
+                            <h3>The tag is the memory.</h3>
+                            <p>
+                                Function instances forget everything when they
+                                recycle. <code>thumbnail-cached</code> rides on
+                                the item. The hash is not stored. The hash is
+                                SHA-256 of the cover URL, so the hash cannot
+                                drift.
+                            </p>
+                        </article>
+                    </li>
+                    <li>
+                        <span class="num">5</span>
+                        <article class="stop">
+                            <span class="tag ok">Object</span>
+                            <h3>R2 keeps bytes and tombstones.</h3>
+                            <p>
+                                The bucket name is
+                                <code>redmuffin-blazor-thumbnails</code>. A
+                                cover key never changes, so a browser cache can
+                                keep the image.
+                            </p>
+                            <div class="formula">
+                                <div>
+                                    <em>object</em> covers/&lt;sha256 of the
+                                    cover URL&gt;
+                                </div>
+                                <div>
+                                    <em>type</em> stored as the object's
+                                    Content-Type
+                                </div>
+                                <div>
+                                    <em>failure</em> negative/&lt;same
+                                    hash&gt;.json
+                                </div>
+                                <div>
+                                    <em>header</em> Cache-Control: public,
+                                    max-age=31536000, immutable
+                                </div>
+                            </div>
+                        </article>
+                    </li>
+                    <li>
+                        <span class="num">6</span>
+                        <article class="stop">
+                            <span class="tag guard">Debug</span>
+                            <h3>
+                                <code>/debug/thumbnails</code> reports state and
+                                hides values.
+                            </h3>
+                            <p>
+                                The page shows whether each setting is present.
+                                The page can show the cycle window after the
+                                analytics token exists in Azure. The reset
+                                button calls a Function. The page holds no R2
+                                access. The Function deletes the tombstone
+                                prefix and returns the count.
+                            </p>
+                        </article>
+                    </li>
+                </ol>
+            </section>
+
+            <section class="wrap" id="failures">
+                <p class="kicker">02 · When the origin refuses</p>
+                <h2>Retries, then silence.</h2>
+                <p>
+                    A tombstone ends origin traffic for that cover. Deleting the
+                    tombstone opens the key again at attempt one. No Raindrop
+                    cleanup is required, because a failed item was never tagged.
+                </p>
+                <div class="curves">
+                    <article class="curve">
+                        <h3>Hard refusal</h3>
+                        <p>
+                            Status 403, status 404, a body over 5 MB, a type
+                            outside the accepted set, or a URL the fetch policy
+                            rejects.
+                        </p>
+                        <div class="dots" aria-hidden="true">
+                            <i class="dot"></i><span>now</span>
+                            <i class="dot"></i><span>1 day</span>
+                            <span class="end">tombstone</span>
+                        </div>
+                        <p>One retry, then the ledger closes.</p>
+                    </article>
+                    <article class="curve">
+                        <h3>Shaky host</h3>
+                        <p>A timeout or a 5xx response.</p>
+                        <div class="dots" aria-hidden="true">
+                            <i class="dot"></i><span>now</span>
+                            <i class="dot"></i><span>1 h</span>
+                            <i class="dot"></i><span>6 h</span>
+                            <i class="dot"></i><span>1 day</span>
+                            <i class="dot"></i><span>3 days</span>
+                            <span class="end">tombstone</span>
+                        </div>
+                        <p>Four waits, then the ledger closes.</p>
+                    </article>
+                </div>
+                <p>
+                    One accepted crack remains. A cover URL that changes after
+                    the tag points at a hash with no object. The placeholder
+                    shows. A person removes that tag in Raindrop. Automatic
+                    detection would need the per-request existence checks this
+                    design removed.
+                </p>
+            </section>
+
+            <section class="wrap" id="lock">
+                <p class="kicker">03 · Free tier</p>
+                <h2>The lock closes before the ceiling.</h2>
+                <div class="lock">
+                    <p class="pct">70%</p>
+                    <div>
+                        <p>
+                            The guard reads the account subscription window,
+                            cached for six hours, and the R2 usage, cached for
+                            five minutes. New work stops when projected use
+                            would pass 70 percent of a limit.
+                        </p>
+                        <div
+                            class="bar"
+                            role="img"
+                            aria-label="A bar filled to 70 percent, where new work stops"
+                        >
+                            <i></i>
+                        </div>
+                        <div class="zeros">
+                            <span>no object</span>
+                            <span>no tombstone</span>
+                            <span>no tag</span>
+                        </div>
+                        <p>
+                            A tagged item never calls the guard. A denial or a
+                            Cloudflare outage can stop new work only. A cover
+                            that already serves keeps serving.
+                        </p>
+                    </div>
+                </div>
+                <p>
+                    The free tier belongs to the Cloudflare account. The account
+                    allows 10 GB-month, 1 million Class A operations, and 10
+                    million Class B operations. Egress is free. About 30 covers
+                    sit far inside that room. List-time Class B reads happen
+                    only for untagged items. On <code>r2.dev</code>, each
+                    browser image request is a Class B read until that browser
+                    has the image cached, so browser reads are the Class B
+                    driver. On the custom domain, a cache rule makes the
+                    extensionless 200 responses edge-cacheable, so a repeat read
+                    is an edge hit and R2 sees one read per object per edge
+                    location.
+                </p>
+                <p>
+                    A second bucket in the production account shares that room.
+                    A second Cloudflare account is the testing R2. The account
+                    is optional and long-lived, the same role the Raindrop test
+                    token plays. The proof test puts one fixture object under a
+                    fixed test key, reads it back, and deletes it, so the bucket
+                    never grows. The proof skips the live Raindrop list and
+                    writes no tag. The app's guard does not see the proof test's
+                    calls, so the test account carries its own budget alert. CI
+                    runs the proof test whenever the secrets are present and
+                    reports a visible skip otherwise. Wrangler's local R2
+                    simulation can prove the store client with no account and no
+                    real credential.
+                </p>
+                <p>
+                    Cloudflare has no hard spending cap for R2. A budget alert
+                    notifies; it does not stop spend. Spend Management hard
+                    limits cover Workers and Durable Objects only. The 70
+                    percent guard protects this app's own path. A leaked token
+                    or a direct caller is outside it. The only posture with a
+                    hard ceiling while keeping thumbnails is a Worker in front
+                    of a private bucket with a Workers spending limit. That
+                    choice is still open.
+                </p>
+            </section>
+
+            <section class="wrap" id="keys">
+                <p class="kicker">04 · Secrets</p>
+                <h2>Three drawers. One of them stays empty.</h2>
+                <div class="drawers">
+                    <article class="drawer">
+                        <h3>Azure</h3>
+                        <p>
+                            Production keys live in Function application
+                            settings, beside <code>RainDropTestToken</code>.
+                        </p>
+                        <p>
+                            The names are <code>ThumbnailStore</code>,
+                            <code>R2AccountId</code>,
+                            <code>R2AccessKeyId</code>,
+                            <code>R2SecretAccessKey</code>,
+                            <code>R2Bucket</code>, <code>R2PublicBaseUrl</code>,
+                            <code>R2AnalyticsToken</code>, and
+                            <code>R2ResetToken</code>.
+                        </p>
+                    </article>
+                    <article class="drawer open">
+                        <h3>One machine</h3>
+                        <p>
+                            The optional test account puts its test keys in
+                            gitignored <code>local.settings.json</code> and in
+                            GitHub secrets for CI, the same lifecycle as the
+                            Raindrop test token. Those values are for testing
+                            only. The Api project never publishes that file, so
+                            Azure receives no test value. Tests still build a
+                            memory store and a fake Raindrop client, and one
+                            dedicated proof test exercises the real store path.
+                        </p>
+                    </article>
+                    <article class="drawer empty">
+                        <h3>Nowhere else</h3>
+                        <p>
+                            Source, the deploy workflow, the health check, the
+                            frontend, and chat hold no production R2 key. Test
+                            keys never enter source or the deployed package. The
+                            deployed package carries no
+                            <code>local.settings.json</code>, and
+                            <code>Settings</code> holds no fallback value. Logs
+                            may say present or missing. Logs never print a
+                            value.
+                        </p>
+                    </article>
+                </div>
+                <p>
+                    A leaked test key reaches only the test bucket and that
+                    account's allowance. Revoke it in Cloudflare. The production
+                    account stays out of reach.
+                </p>
+                <p>
+                    The fetch path accepts HTTPS only, rejects private and
+                    metadata addresses on every hop, caps the body at 5 MB and
+                    the fetch at five seconds, and accepts raster images only.
+                    The reset lever keeps the SWA function gate and adds a
+                    separate operator token. A wrong token returns 401 and
+                    deletes nothing.
+                </p>
+                <p>
+                    Memory is not a production serving mode. Azure receives
+                    <code>ThumbnailStore=R2</code>, or Azure receives no
+                    thumbnail settings at all. Until the switch, visitors keep
+                    today's images.
+                </p>
+
+                <h2 style="margin-top: 2.5rem">
+                    How long the browser keeps the list.
+                </h2>
+                <div class="life">
+                    <article class="short">
+                        <strong>10 min</strong>
+                        <p>
+                            Any item still lacks a cached thumbnail. A guard
+                            refusal stays in this room, so the next cycle can
+                            replace the list without a manual clear.
+                        </p>
+                    </article>
+                    <article>
+                        <strong>4 weeks</strong>
+                        <p>
+                            The pending count is zero. Every item has a cached
+                            thumbnail. Version 2.0 still drops an entry written
+                            by an older shape.
+                        </p>
+                    </article>
+                </div>
+            </section>
+
+            <section class="wrap" id="later">
+                <p class="kicker">05 · Later, and the build</p>
+                <h2>The public host can move. The apex stays.</h2>
+                <p>
+                    <code>r2.dev</code> serves the first copies. That host is
+                    rate-limited. <code>covers.redmuffin.net</code> comes after
+                    Class B reads pass 30 percent of the free tier, or when the
+                    operator asks. On that host, a cache rule makes the
+                    extensionless 200 responses eligible for the edge cache, so
+                    repeat reads stop reaching R2. A Cache Response Rule sets a
+                    zero or <code>no-store</code> directive on a non-200
+                    response, so a missing key is not kept. DNS hosting moves to
+                    Cloudflare. Porkbun stays the registrar. The apex keeps
+                    pointing at the Azure Static Web App. CI never runs that
+                    move.
+                </p>
+
+                <div class="order">
+                    <article>
+                        <span class="n">1</span>
+                        <p>The Function fetch verdict is already recorded.</p>
+                    </article>
+                    <article>
+                        <span class="n">2</span>
+                        <p>
+                            Memory store, key, enricher, tests. No network call
+                            leaves the test.
+                        </p>
+                    </article>
+                    <article>
+                        <span class="n">3</span>
+                        <p>
+                            The page paints <code>CachedThumbUrl</code> and
+                            bumps the cache version.
+                        </p>
+                    </article>
+                    <article>
+                        <span class="n">4</span>
+                        <p>The guard. A refusal writes nothing.</p>
+                    </article>
+                    <article>
+                        <span class="n">5</span>
+                        <p>Tombstone reset on the Debug page.</p>
+                    </article>
+                    <article>
+                        <span class="n">6</span>
+                        <p>Custom domain, only under the Class B rule.</p>
+                    </article>
+                    <article>
+                        <span class="n">7</span>
+                        <p>
+                            One real cover, by hand, on a second Cloudflare
+                            account.
+                        </p>
+                    </article>
+                </div>
+
+                <h2 style="margin-top: 2.5rem">What this design refuses</h2>
+                <ul class="refuse">
+                    <li>
+                        A Worker in front of a fetch the Function already does.
+                    </li>
+                    <li>
+                        A rewrite of the Raindrop cover field. The hash comes
+                        from that field.
+                    </li>
+                    <li>
+                        A hash stored in a Raindrop note. A note belongs to the
+                        person.
+                    </li>
+                    <li>
+                        A pass-through proxy that pulls the origin on every
+                        view.
+                    </li>
+                    <li>
+                        A one-time ingest script, or a cover set committed in
+                        the site.
+                    </li>
+                    <li>
+                        Azure Blob. The existing subscription has no free blob
+                        tier.
+                    </li>
+                    <li>
+                        Any R2 call from CI, from the test suite, or from the
+                        health check.
+                    </li>
+                    <li>
+                        A second production bucket as a cost fence. The free
+                        tier is per account.
+                    </li>
+                </ul>
+            </section>
+        </main>
+
+        <footer>
+            <p>
+                Drawn from
+                <a href="2026-10-17-cover-thumbnail-rehosting-spec.md"
+                    >docs/specs/2026-10-17-cover-thumbnail-rehosting-spec.md</a
+                >, version 2.3.6.
+            </p>
+            <p>
+                The build steps live in
+                <a
+                    href="../plans/2026-10-18-001-feat-cover-thumbnail-rehosting-plan.md"
+                    >docs/plans/2026-10-18-001-feat-cover-thumbnail-rehosting-plan.md</a
+                >.
+            </p>
+        </footer>
+
+        <script>
+            const storeButtons = document.querySelectorAll("[data-store]");
+            const storyButtons = document.querySelectorAll(
+                ".stories [data-story]",
+            );
+            const loads = document.getElementById("loads");
+            const calls = document.getElementById("calls");
+            const sticker = document.getElementById("sticker");
+            const print = document.getElementById("print");
+
+            function selectedStory() {
+                return document.querySelector(".stories [aria-pressed='true']");
+            }
+
+            function paint() {
+                const store = document.body.dataset.store;
+                const story = selectedStory();
+                const live = store === "r2";
+                loads.textContent = live ? story.dataset.loads : "Cover";
+                calls.textContent = live
+                    ? story.dataset.calls
+                    : "No Cloudflare. No Raindrop tag.";
+                sticker.textContent = live ? story.dataset.sticker : "As today";
+                print.className =
+                    "print " + (live ? story.dataset.print : "refused");
+            }
+
+            storeButtons.forEach((button) => {
+                button.addEventListener("click", () => {
+                    document.body.dataset.store = button.dataset.store;
+                    storeButtons.forEach((item) => {
+                        item.setAttribute(
+                            "aria-pressed",
+                            item === button ? "true" : "false",
+                        );
+                    });
+                    paint();
+                });
+            });
+
+            storyButtons.forEach((button) => {
+                button.addEventListener("click", () => {
+                    document.body.dataset.story = button.dataset.story;
+                    storyButtons.forEach((item) => {
+                        item.setAttribute(
+                            "aria-pressed",
+                            item === button ? "true" : "false",
+                        );
+                    });
+                    paint();
+                });
+            });
+        </script>
+    </body>
+</html>
